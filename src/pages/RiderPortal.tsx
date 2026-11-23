@@ -320,7 +320,7 @@ export default function RiderPortal() {
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-[#FF6B00]">
-                  S Spot Rider Portal
+                  Sspart Rider Portal
                 </p>
                 <h1 className="font-display text-2xl font-extrabold text-slate-900">
                   రైడర్ లైవ్ ఆర్డర్ల లాగిన్

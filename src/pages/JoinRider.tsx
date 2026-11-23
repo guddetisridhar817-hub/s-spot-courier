@@ -74,7 +74,7 @@ export default function JoinRider() {
                   Ride local. Earn on every doorstep drop.
                 </h1>
                 <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-600">
-                  Join S Spot Courier’s hyperlocal rider fleet in Vanasthalipuram, LB Nagar, Nagole,
+                  Join Sspart Courier’s hyperlocal rider fleet in Vanasthalipuram, LB Nagar, Nagole,
                   Hayathnagar, BN Reddy Nagar, and Turkayamjal. Carry lightweight parcels (1–5 kg)
                   with transparent payouts and flexible daytime shifts.
                 </p>
@@ -165,7 +165,7 @@ export default function JoinRider() {
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <a
                     href={`${WA}?text=${encodeURIComponent(
-                      `Hi S Spot Courier! I just applied as a Delivery Rider (${applicationId}). Name: ${form.full_name}, Zone: ${form.area}, Vehicle: ${form.vehicle_type}.`
+                      `Hi Sspart Courier! I just applied as a Delivery Rider (${applicationId}). Name: ${form.full_name}, Zone: ${form.area}, Vehicle: ${form.vehicle_type}.`
                     )}`}
                     target="_blank"
                     rel="noreferrer"

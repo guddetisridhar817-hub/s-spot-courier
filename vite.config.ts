@@ -23,8 +23,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'S Spot Courier',
-          short_name: 'S Spot',
+          name: 'Sspart Courier',
+          short_name: 'Sspart',
           description:
             'Fast same-day hyperlocal parcel delivery and custom store pickup in Vanasthalipuram & Hyderabad.',
           theme_color: '#FF6B00',

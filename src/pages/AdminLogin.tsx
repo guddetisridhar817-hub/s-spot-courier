@@ -86,7 +86,7 @@ export default function AdminLogin() {
             </h1>
             <p className="mt-1.5 text-sm text-slate-600">
               {needsSetup
-                ? 'First-time setup: choose your staff email and password to lock and manage the S Spot Courier operations dashboard.'
+                ? 'First-time setup: choose your staff email and password to lock and manage the Sspart Courier operations dashboard.'
                 : 'Manage bookings, update delivery status, and review rider applications.'}
             </p>
 
@@ -107,7 +107,7 @@ export default function AdminLogin() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@sspotcourier.in"
+                    placeholder="admin@sspartcourier.in"
                     data-testid="admin-email-input"
                     className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#0B0F17] focus:border-[#0B0F17] focus:outline-none focus:ring-2 focus:ring-amber-400/40"
                   />

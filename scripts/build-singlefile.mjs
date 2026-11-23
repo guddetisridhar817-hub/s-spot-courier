@@ -146,8 +146,8 @@ function main() {
   }
 
   const inlineManifest = {
-    name: 'S Spot Courier & Express Delivery',
-    short_name: 'S Spot',
+    name: 'Sspart Courier & Express Delivery',
+    short_name: 'Sspart',
     start_url: './',
     display: 'standalone',
     background_color: '#ffffff',

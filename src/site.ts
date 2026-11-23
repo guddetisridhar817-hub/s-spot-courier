@@ -8,10 +8,84 @@ export const RIDEGO_URL = 'https://play.google.com/store/apps/details?id=com.rid
 export const RIDEGO_LOGO = '/assets/aistudio/Screenshot_20261107_142118_Google_Play_Store_d6393c44.jpg';
 export const EV_SCOOTY_IMAGE = '/assets/aistudio/5_9b0b7484-52f1-4405-9f81-a17c8ca02857_3c50f1ff.png';
 export const JONNA_ROTTE_IMAGE = '/assets/aistudio/images__12__f82a427a.jpeg';
+export const MODATI_MUDDA_IMAGE = '/src/assets/images/modati_mudda_millet_meals_1795440612549.jpg';
+export const APPLIANCE_REPAIR_IMAGE = '/src/assets/images/service_appliance_technician_1795441397740.jpg';
+export const TELANGANA_SNACKS_IMAGE =
+  '/src/assets/images/telangana_pindi_vantalu_snacks_1795443150445.jpg';
+export const LADY_BEAUTICIAN_IMAGE =
+  '/src/assets/images/service_lady_beautician_1795444044639.jpg';
+export const MEDICAL_TEAM_IMAGE =
+  '/src/assets/images/medical_professionals_team_1795453718881.jpg';
+
+export const MEDICAL_SERVICE_OPTIONS = [
+  {
+    id: 'general-doctor',
+    emoji: '👨‍⚕️',
+    title: 'జనరల్ డాక్టర్',
+    subtitle: 'ఆరోగ్య సమస్యల కోసం',
+    waMessage: 'హలో, నేను డాక్టర్తో అపాయింట్మెంట్ బుక్ చేసుకోవాలనుకుంటున్నాను.',
+  },
+  {
+    id: 'home-nurse',
+    emoji: '👩‍⚕️',
+    title: 'హోమ్ కేర్ నర్స్',
+    subtitle: 'ఇంటి వద్ద చికిత్స/సహాయం',
+    waMessage: 'హలో, నేను నర్స్ సేవ కోసం అడగాలనుకుంటున్నాను.',
+  },
+  {
+    id: 'dentist',
+    emoji: '🦷',
+    title: 'డెంటిస్ట్',
+    subtitle: 'దంత సమస్యల కోసం',
+    waMessage: 'హలో, నేను డెంటిస్ట్ అపాయింట్మెంట్ కావాలి.',
+  },
+  {
+    id: 'lab-test',
+    emoji: '🔬',
+    title: 'ల్యాబ్ టెస్ట్',
+    subtitle: 'బ్లడ్ టెస్ట్ & రిపోర్ట్స్',
+    waMessage: 'హలో, నేను ల్యాబ్ టెస్ట్ బుక్ చేసుకోవాలనుకుంటున్నాను.',
+  },
+] as const;
+
+export const LADY_BEAUTICIAN_SERVICES = [
+  '✨ ఫేషియల్ & క్లీన్-అప్ (Facial & Cleanup)',
+  '🧵 త్రెడ్డింగ్ & వ్యాక్సింగ్ (Threading & Waxing)',
+  '👰 బ్రైడల్ & పార్టీ మేకప్ (Bridal & Party Makeup)',
+  '💇 హెయిర్ స్టైలింగ్ & కేర్ (Hair Styling & Care)',
+] as const;
+
+export const TELANGANA_SNACKS_ITEMS = [
+  'సకినాలు (Sakinalu)',
+  'సర్వపిండి (Sarvapindi)',
+  'చెక్కలు / గారెలు (Chekkalu / Garelu)',
+  'మురుకులు / జంతికలు (Murukulu)',
+  'అరిసెలు (Ariselu)',
+  'నువ్వుల లడ్డు / సున్నుండలు',
+  'గవ్వలు / కారం బూందీ',
+  'కారం పొడులు & పచ్చళ్లు',
+] as const;
+
+export const APPLIANCE_REPAIR_SERVICES = [
+  '❄️ ఫ్రిడ్జ్ (Refrigerator) రిపేర్ & గ్యాస్ ఫిల్లింగ్',
+  '🧺 వాషింగ్ మెషిన్ (Washing Machine) సర్వీసింగ్',
+  '💧 వాటర్ ప్యూరిఫైయర్ (RO Water Purifier) రిపేర్ & ఫిల్టర్ మార్పు',
+] as const;
+
+export const MODATI_MUDDA_MENU = [
+  'వేడిగా జొన్న రొట్టెలు',
+  'రాగి ఇడ్లీ, జావ',
+  'మిల్లెట్ దోశెలు',
+  'అమృతాహారం',
+  'ఒమేగా 369, కాల్షియం లడ్డు',
+  'చిరుధాన్యాలతో చిరుతిళ్లు',
+  'స్వచ్ఛమైన గోవు ఉత్పత్తులు',
+  'గ్రీన్ టీ & లెమన్ టీ',
+] as const;
 
 export const BUSINESS_INFO = {
-  brandTe: 'S Spot - మీ ఇంటి వద్దకే తక్షణ డెలివరీ',
-  brandEn: 'S Spot Courier & Express Delivery',
+  brandTe: 'Sspart - మీ ఇంటి వద్దకే తక్షణ డెలివరీ',
+  brandEn: 'Sspart Courier & Express Delivery',
   taglineTe: 'మీకు నచ్చిన షాప్ లేదా హోటల్ నుండి ఏదైనా వస్తువు నిమిషాల్లో మీ ఇంటి వద్దకే!',
   address: 'Sri Shirdi Sai Nilayam, Vaidehi Nagar, Vanasthalipuram, Hyderabad, Telangana 500070',
   hours: '06:00 AM – 10:00 PM (Daily)',
@@ -63,7 +137,8 @@ export const serviceGroups: ServiceGroupMeta[] = [
     kicker: 'Section 01 · Daily Needs & Food',
     titleTe: 'రోజువారీ అవసరాలు & ఫుడ్ డెలివరీ',
     titleEn: 'Groceries, Food & Daily Needs',
-    subtitle: 'సూపర్ బజార్ సరుకులు, కొబ్బరి నీళ్లు, కోడిగుడ్లు, టిఫిన్, భోజనం, స్నాక్స్, జొన్న రొట్టెలు మరియు ఐస్ క్రీమ్ డెలివరీ.',
+    subtitle:
+      'సూపర్ బజార్ సరుకులు, కొబ్బరి నీళ్లు, కోడిగుడ్లు, టిఫిన్, భోజనం, జొన్న రొట్టెలు, మొదటి ముద్ద పలహారాలు, తెలంగాణ పిండి వంటలు మరియు ఐస్ క్రీమ్ డెలివరీ.',
   },
   {
     id: 'dry-fruits',
@@ -99,7 +174,7 @@ export const serviceGroups: ServiceGroupMeta[] = [
     titleTe: 'హోమ్ సర్వీసులు',
     titleEn: 'Home Grooming & Services',
     subtitle:
-      'మీ ఇంటి వద్దకే అనుభవజ్ఞులైన డాక్టర్లచే ఫిజియోథెరపీ, హోమ్ ట్యూషన్ టీచర్, కార్ వాషింగ్, ఏసీ సర్వీస్ & రిపేర్, ఎర్త్ మూవర్ JCB, హెయిర్ సెలూన్, డ్రై క్లీనింగ్ సేవలు.',
+      'మీ ఇంటి వద్దకే అనుభవజ్ఞులైన డాక్టర్, హోమ్ కేర్ నర్స్, డెంటిస్ట్ & ల్యాబ్ టెస్ట్, ఫిజియోథెరపీ, హోమ్ ట్యూషన్ టీచర్, లేడీ బ్యూటిషన్, ఫ్రిడ్జ్/వాషింగ్ మెషిన్/RO రిపేర్, కార్ వాషింగ్, ఏసీ సర్వీస్ & రిపేర్, JCB, హెయిర్ సెలూన్, డ్రై క్లీనింగ్ సేవలు.',
   },
 ];
 
@@ -198,6 +273,34 @@ export const expressServices: ExpressServiceCategory[] = [
     image: '/src/assets/images/service_ice_cream_1795357344216.jpg',
     shopPlaceholder: 'ఉదా: Cream Stone / Scoops / Amul Parlour / మీ స్థానిక పార్లర్',
     itemsPlaceholder: 'ఉదా: Belgian Chocolate 500ml Tub, 2 Mango Cones',
+  },
+  {
+    id: 'modati-mudda',
+    group: 'daily-food',
+    no: '31',
+    titleTe: 'మొదటి ముద్ద నుండి పార్సల్',
+    titleEn: 'Modati Mudda · Millet Tiffins',
+    modalLabel: '🍲 మొదటి ముద్ద - చిరుధాన్యాల పలహారశాల (Modati Mudda)',
+    packInfo: 'జొన్న రొట్టెలు · రాగి ఇడ్లీ, జావ · మిల్లెట్ దోశెలు · ఒమేగా 369 లడ్డు',
+    description:
+      'చిరుధాన్యాలతో సంప్రదాయ పలహారశాల నుండి వేడిగా జొన్న రొట్టెలు, రాగి ఇడ్లీ, మిల్లెట్ దోశెలు, అమృతాహారం, చిరుతిళ్లు, గోవు ఉత్పత్తులు మరియు గ్రీన్/లెమన్ టీ మీ ఇంటి వద్దకే.',
+    image: MODATI_MUDDA_IMAGE,
+    shopPlaceholder: 'మొదటి ముద్ద - చిరుధాన్యాల పలహారశాల',
+    itemsPlaceholder: 'ఉదా: 4 వేడి జొన్న రొట్టెలు, రాగి ఇడ్లీ, మిల్లెట్ దోశె, గ్రీన్ టీ',
+  },
+  {
+    id: 'telangana-snacks',
+    group: 'daily-food',
+    no: '33',
+    titleTe: 'తెలంగాణ పిండి వంటలు & స్నాక్స్',
+    titleEn: 'Telangana Traditional Snacks',
+    modalLabel: '🥨 తెలంగాణ పిండి వంటలు & స్నాక్స్ (Telangana Pindi Vantalu)',
+    packInfo: 'సకినాలు · సర్వపిండి · చెక్కలు · అరిసెలు · మురుకులు (250g / 500g / 1kg)',
+    description:
+      'ఇంట్లో తయారుచేసిన రుచికరమైన, స్వచ్ఛమైన తెలంగాణ సంప్రదాయ పిండి వంటలు (సకినాలు, సర్వపిండి, చెక్కలు, అరిసెలు, నువ్వుల లడ్డు) నేరుగా మీ ఇంటి వద్దకే డెలివరీ.',
+    image: TELANGANA_SNACKS_IMAGE,
+    shopPlaceholder: 'ఇంట్లో తయారుచేసిన పిండి వంటలు / స్థానిక స్వీట్ & హాట్ షాప్',
+    itemsPlaceholder: 'ఉదా: 500g సకినాలు, 500g చెక్కలు, 250g అరిసెలు',
   },
 
   // Section 2: Shopping & Spare Parts Delivery (5 new cards)
@@ -394,6 +497,48 @@ export const expressServices: ExpressServiceCategory[] = [
     shopPlaceholder: 'ఉదా: రేపు ఉదయం 8:00 AM / 4 గంటల పని',
     itemsPlaceholder: 'ఉదా: ప్లాట్ లెవలింగ్ & డెబ్రిస్ క్లీరింగ్ (వనస్థలిపురం)',
   },
+  {
+    id: 'appliance-repair',
+    group: 'home-services',
+    no: '32',
+    titleTe: 'ఫ్రిడ్జ్, వాషింగ్ మెషిన్ & RO రిపేర్',
+    titleEn: 'Appliance Repair Technician',
+    modalLabel: '🛠️ హోమ్ అప్లయన్స్ రిపేర్ & టెక్నీషియన్ (Fridge / Washing Machine / RO)',
+    packInfo: 'ఫ్రిడ్జ్ గ్యాస్ ఫిల్లింగ్ · వాషింగ్ మెషిన్ · RO ఫిల్టర్ మార్పు',
+    description:
+      'అనుభవజ్ఞులైన టెక్నీషియన్ల ద్వారా మీ ఇంటి వద్దే ఫ్రిడ్జ్, వాషింగ్ మెషిన్ మరియు RO వాటర్ ప్యూరిఫైయర్ నమ్మకమైన రిపేర్ & సర్వీసింగ్.',
+    image: APPLIANCE_REPAIR_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 4:00 PM / రేపు ఉదయం 10:00 AM',
+    itemsPlaceholder: 'ఉదా: ఫ్రిడ్జ్ కూలింగ్ రావడం లేదు / RO ఫిల్టర్ మార్పు',
+  },
+  {
+    id: 'lady-beautician',
+    group: 'home-services',
+    no: '34',
+    titleTe: 'లేడీ బ్యూటిషన్ & హోమ్ సెలూన్',
+    titleEn: 'Lady Beautician Services',
+    modalLabel: '💄 లేడీ బ్యూటిషన్ సర్వీస్ బుకింగ్ (Lady Beautician at Home)',
+    packInfo: 'ఫేషియల్ & క్లీన్-అప్ · త్రెడ్డింగ్ & వ్యాక్సింగ్ · బ్రైడల్ మేకప్ · హెయిర్ స్టైలింగ్',
+    description:
+      'అనుభవజ్ఞులైన లేడీ బ్యూటిషన్ ద్వారా మీ ఇంటి వద్దే నాణ్యమైన ఫేషియల్, వ్యాక్సింగ్, బ్రైడల్ & పార్టీ మేకప్ మరియు హెయిర్ స్టైలింగ్ సేవలు.',
+    image: LADY_BEAUTICIAN_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 4:00 PM / రేపు ఉదయం 11:00 AM',
+    itemsPlaceholder: 'ఉదా: ఫేషియల్, త్రెడ్డింగ్ & వ్యాక్సింగ్ / బ్రైడల్ మేకప్',
+  },
+  {
+    id: 'medical-appointments',
+    group: 'home-services',
+    no: '35',
+    titleTe: 'మెడికల్ అపాయింట్మెంట్ బుకింగ్',
+    titleEn: 'Doctor, Nurse, Dentist & Lab Test',
+    modalLabel: '🩺 మెడికల్ అపాయింట్మెంట్ బుకింగ్ (Doctor / Nurse / Dentist / Lab)',
+    packInfo: 'జనరల్ డాక్టర్ · హోమ్ కేర్ నర్స్ · డెంటిస్ట్ · బ్లడ్ టెస్ట్ & రిపోర్ట్స్',
+    description:
+      'మా వైద్య నిపుణులను సంప్రదించండి: జనరల్ డాక్టర్, హోమ్ కేర్ నర్స్, డెంటిస్ట్ మరియు ఇంటి వద్దకే ల్యాబ్ టెస్ట్ అపాయింట్మెంట్ బుక్ చేసుకోండి.',
+    image: MEDICAL_TEAM_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 5:00 PM / రేపు ఉదయం 10:00 AM',
+    itemsPlaceholder: 'ఉదా: జనరల్ డాక్టర్ / హోమ్ కేర్ నర్స్ / బ్లడ్ టెస్ట్ వివరాలు',
+  },
 
   // Section 5 / Dedicated Grid: Premium Dry Fruits Delivery (2x2 Grid)
   {
@@ -567,7 +712,7 @@ export function buildAdminInvoice(input: InvoiceInput): string {
   const dateStr = input.dateStr || new Date().toLocaleDateString('te-IN');
   const price = formatAmountLabel(input.amount);
   return [
-    '🧾 *S SPOT COURIER - OFFICE INVOICE*',
+    '🧾 *SSPART COURIER - OFFICE INVOICE*',
     '----------------------------------',
     `🆔 *ఆర్డర్ ఐడీ:* ${input.orderId}`,
     `📅 *తేదీ:* ${dateStr}`,
@@ -585,7 +730,7 @@ export function buildAdminInvoice(input: InvoiceInput): string {
 export function buildRiderSafeInvoice(input: Omit<InvoiceInput, 'customerPhone'>): string {
   const price = formatAmountLabel(input.amount);
   return [
-    '🛵 *S SPOT COURIER - NEW ORDER*',
+    '🛵 *SSPART COURIER - NEW ORDER*',
     '----------------------------------',
     `🆔 *ఆర్డర్ ఐడీ:* ${input.orderId}`,
     `👤 *కస్టమర్ పేరు:* ${input.customerName}`,

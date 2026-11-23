@@ -37,13 +37,13 @@ export function Logo({dark = false}: {dark?: boolean}) {
       {!imgFailed ? (
         <img
           src="/logo.png"
-          alt="S Spot Logo"
+          alt="Sspart Logo"
           onError={() => setImgFailed(true)}
           className="h-10 w-10 object-contain rounded-full shadow-md border border-orange-200 bg-white shrink-0"
         />
       ) : (
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FF6B00] text-white shrink-0 font-display text-sm font-extrabold shadow-md">
-          S
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FF6B00] text-white shrink-0 font-display text-xs font-extrabold shadow-md">
+          Sspart
         </span>
       )}
       <div className="min-w-0">
@@ -52,7 +52,7 @@ export function Logo({dark = false}: {dark?: boolean}) {
             dark ? 'text-white' : 'text-slate-800'
           }`}
         >
-          S Spot Courier
+          Sspart Courier
         </span>
         <span className="block text-[11px] sm:text-xs font-semibold text-[#FF6B00] leading-tight whitespace-nowrap">
           మీ ఇంటి వద్దకే తక్షణ డెలివరీ
@@ -70,7 +70,7 @@ export function WhatsAppButton({
   className?: string;
 }) {
   const orderHref = `${WA}?text=${encodeURIComponent(
-    'నమస్కారం, నేను మీ వెబ్సైట్ ద్వారా ఆర్డర్ చేయాలనుకుంటున్నాను.'
+    'నమస్కారం Sspart Courier, నేను మీ వెబ్సైట్ ద్వారా ఆర్డర్ చేయాలనుకుంటున్నాను.'
   )}`;
   return (
     <a
@@ -259,12 +259,12 @@ export function Nav() {
               <div className="flex items-center gap-3">
                 <img
                   src="/logo.png"
-                  alt="S Spot Logo"
+                  alt="Sspart Logo"
                   className="h-12 w-12 rounded-full border border-orange-200 bg-white object-contain shadow-sm shrink-0"
                 />
                 <div>
                   <h3 id="install-guide-title" className="font-display text-lg font-bold text-slate-900">
-                    S Spot Courier యాప్ ఇన్స్టాల్
+                    Sspart Courier యాప్ ఇన్స్టాల్
                   </h3>
                   <p className="text-xs font-medium text-slate-500">Install App on Home Screen</p>
                 </div>
@@ -374,7 +374,7 @@ export function Footer({withStickyOffset = false}: {withStickyOffset?: boolean})
             <p className="mt-2.5 text-xs text-slate-400">{BUSINESS_INFO.address}</p>
             <div className="mt-5 flex items-center gap-3">
               <a
-                href={`${WA}?text=${encodeURIComponent('నమస్తే S Spot Courier!')}`}
+                href={`${WA}?text=${encodeURIComponent('నమస్తే Sspart Courier!')}`}
                 target="_blank"
                 rel="noreferrer"
                 aria-label="WhatsApp"
@@ -389,7 +389,7 @@ export function Footer({withStickyOffset = false}: {withStickyOffset?: boolean})
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="S Spot Courier on Instagram"
+                aria-label="Sspart Courier on Instagram"
                 data-testid="footer-social-instagram"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:border-[#FF6B00] hover:text-[#FF6B00] transition-colors"
               >
@@ -399,7 +399,7 @@ export function Footer({withStickyOffset = false}: {withStickyOffset?: boolean})
                 href={FACEBOOK_URL}
                 target="_blank"
                 rel="noreferrer"
-                aria-label="S Spot Courier on Facebook"
+                aria-label="Sspart Courier on Facebook"
                 data-testid="footer-social-facebook"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:border-[#FF6B00] hover:text-[#FF6B00] transition-colors"
               >
@@ -446,7 +446,7 @@ export function Footer({withStickyOffset = false}: {withStickyOffset?: boolean})
             </a>
             <span className="text-xs text-slate-400">{BUSINESS_INFO.hours}</span>
             <a
-              href={`${WA}?text=${encodeURIComponent('నమస్తే S Spot Courier! నాకు డెలివరీ సహాయం కావాలి.')}`}
+              href={`${WA}?text=${encodeURIComponent('నమస్తే Sspart Courier! నాకు డెలివరీ సహాయం కావాలి.')}`}
               target="_blank"
               rel="noreferrer"
               data-testid="footer-whatsapp-link"
@@ -465,7 +465,7 @@ export function Footer({withStickyOffset = false}: {withStickyOffset?: boolean})
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>© {new Date().getFullYear()} S Spot Courier · Vanasthalipuram, Hyderabad</span>
+          <span>© {new Date().getFullYear()} Sspart Courier · Vanasthalipuram, Hyderabad</span>
           <span>Fast hyperlocal delivery in Telugu &amp; English</span>
         </div>
       </div>
@@ -490,7 +490,7 @@ export function StickyCallBar() {
         </a>
         <a
           href={`${WA}?text=${encodeURIComponent(
-            'నమస్కారం, నేను మీ వెబ్సైట్ ద్వారా ఆర్డర్ చేయాలనుకుంటున్నాను.'
+            'నమస్కారం Sspart Courier, నేను మీ వెబ్సైట్ ద్వారా ఆర్డర్ చేయాలనుకుంటున్నాను.'
           )}`}
           target="_blank"
           rel="noopener noreferrer"
@@ -509,10 +509,10 @@ export function FloatingActions() {
   return (
     <div className="fixed bottom-4 right-4 z-30 flex items-center gap-2">
       <a
-        href={`${WA}?text=${encodeURIComponent('నమస్తే S Spot Courier! నాకు డెలివరీ సహాయం కావాలి.')}`}
+        href={`${WA}?text=${encodeURIComponent('నమస్తే Sspart Courier! నాకు డెలివరీ సహాయం కావాలి.')}`}
         target="_blank"
         rel="noreferrer"
-        aria-label="WhatsApp S Spot Courier"
+        aria-label="WhatsApp Sspart Courier"
         data-testid="floating-whatsapp-button"
         className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#10B981] text-white shadow-lg transition-transform duration-150 hover:scale-105 hover:bg-emerald-600"
       >
@@ -522,7 +522,7 @@ export function FloatingActions() {
       </a>
       <a
         href={`tel:+91${PHONE}`}
-        aria-label="Call S Spot Courier"
+        aria-label="Call Sspart Courier"
         data-testid="floating-call-button"
         className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#FF6B00] text-white shadow-lg transition-transform duration-150 hover:scale-105 hover:bg-orange-600"
       >
@@ -556,20 +556,20 @@ export function InstallBottomBanner() {
     <div
       data-testid="bottom-install-banner"
       role="region"
-      aria-label="Install S Spot Courier App"
+      aria-label="Install Sspart Courier App"
       className="fixed bottom-13 inset-x-2.5 sm:inset-x-auto sm:bottom-16 sm:left-4 z-40 sm:max-w-lg rounded-2xl border border-orange-200 bg-white/98 p-2.5 sm:p-3 shadow-xl backdrop-blur-md"
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <img
             src="/logo.png"
-            alt="S Spot Logo"
+            alt="Sspart Logo"
             className="h-9 w-9 sm:h-10 sm:w-10 rounded-full border border-orange-200 bg-white object-contain shrink-0 shadow-xs"
           />
 
           <div className="min-w-0 flex-1">
             <p className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-              S Spot యాప్ను మీ ఫోన్లో ఇన్స్టాల్ చేసుకోండి
+              Sspart యాప్ను మీ ఫోన్లో ఇన్స్టాల్ చేసుకోండి
             </p>
             {isInstallable ? (
               <p className="mt-0.5 text-[11px] font-medium text-slate-500 truncate">

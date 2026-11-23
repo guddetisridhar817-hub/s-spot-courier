@@ -21,9 +21,14 @@ import {
   Zap,
 } from 'lucide-react';
 import {Footer, Nav, Reveal, StickyCallBar, WhatsAppButton} from '@/src/components/Chrome';
+import ApplianceRepairCard from '@/src/components/ApplianceRepairCard';
+import LadyBeauticianCard from '@/src/components/LadyBeauticianCard';
 import LocationPinModal from '@/src/components/LocationPinModal';
 import type {MapCoords} from '@/src/components/LocationPinModal';
+import MedicalAppointmentCard from '@/src/components/MedicalAppointmentCard';
+import ModatiMuddaCard from '@/src/components/ModatiMuddaCard';
 import OrderModal from '@/src/components/OrderModal';
+import TelanganaSnacksCard from '@/src/components/TelanganaSnacksCard';
 import {
   API,
   BUSINESS_INFO,
@@ -78,8 +83,17 @@ function CategoryImage({
   );
 }
 
+const SPOTLIGHT_SERVICE_IDS = new Set([
+  'modati-mudda',
+  'telangana-snacks',
+  'appliance-repair',
+  'lady-beautician',
+  'medical-appointments',
+]);
+
 export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<ExpressServiceCategory | null>(null);
+  const [preselectedModalItems, setPreselectedModalItems] = useState('');
   const [activeGroup, setActiveGroup] = useState<
     | 'all'
     | 'daily-food'
@@ -128,7 +142,7 @@ export default function Home() {
     const roadKm = Math.max(0.5, R * c * 1.25);
     const kmStr = roadKm.toFixed(1);
 
-    // S Spot Courier pricing: ₹30 for first 3 km + ₹8 per additional km
+    // Sspart Courier pricing: ₹30 for first 3 km + ₹8 per additional km
     const totalFare = roadKm <= 3 ? 30 : 30 + Math.ceil((roadKm - 3) * 8);
     setDistanceInfo({km: kmStr, fare: totalFare});
     setQuickAmount(`₹${totalFare} (${kmStr} km)`);
@@ -256,7 +270,7 @@ export default function Home() {
 
   const siteUrl = typeof window !== 'undefined' ? window.location.origin : '';
   const displayHost =
-    typeof window !== 'undefined' ? window.location.host : 'sspotcourier.in';
+    typeof window !== 'undefined' ? window.location.host : 'sspartcourier.in';
 
   const copySiteLink = async () => {
     try {
@@ -289,10 +303,10 @@ export default function Home() {
             <div className="grid items-stretch gap-10 lg:grid-cols-12">
               <div className="flex flex-col justify-center lg:col-span-6">
                 <p className="text-xs font-bold tracking-wide text-[#FF6B00]">
-                  S Spot Courier &amp; Express Delivery · వనస్థలిపురం &amp; హైదరాబాద్
+                  Sspart Courier &amp; Express Delivery · వనస్థలిపురం &amp; హైదరాబాద్
                 </p>
                 <h1 className="mt-3 font-display text-[clamp(2rem,4vw,3.35rem)] font-extrabold leading-[1.12] tracking-tight text-slate-900 text-balance">
-                  S Spot - మీ ఇంటి వద్దకే తక్షణ డెలివరీ
+                  Sspart - మీ ఇంటి వద్దకే తక్షణ డెలివరీ
                 </h1>
                 <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-700">
                   {BUSINESS_INFO.taglineTe}
@@ -337,7 +351,7 @@ export default function Home() {
                     <div className="flex h-full min-h-[280px] flex-col items-center justify-center bg-gradient-to-br from-orange-50 to-emerald-50 p-8 text-center">
                       <Truck size={42} className="text-[#FF6B00]" />
                       <p className="mt-3 font-display text-lg font-bold text-slate-900">
-                        S Spot Express Delivery
+                        Sspart Express Delivery
                       </p>
                       <p className="mt-1 text-xs text-slate-600">
                         Vanasthalipuram &amp; East Hyderabad
@@ -346,7 +360,7 @@ export default function Home() {
                   ) : (
                     <img
                       src={HERO_IMAGE}
-                      alt="S Spot Courier rider delivering parcels on a scooter"
+                      alt="Sspart Courier rider delivering parcels on a scooter"
                       referrerPolicy="no-referrer"
                       onError={() => setHeroImgFailed(true)}
                       className="h-full w-full object-cover aspect-[16/9] lg:aspect-auto"
@@ -388,7 +402,7 @@ export default function Home() {
                   data-testid="service-section-filters"
                 >
                   {[
-                    {id: 'all', label: 'అన్నీ (All 30)'},
+                    {id: 'all', label: 'అన్నీ (All 35)'},
                     {id: 'daily-food', label: 'ఫుడ్ & సరుకులు'},
                     {id: 'dry-fruits', label: 'డ్రై ఫ్రూట్స్'},
                     {id: 'non-veg', label: 'నాన్వెజ్'},
@@ -426,7 +440,9 @@ export default function Home() {
 
             <div className="mt-10 space-y-14">
               {visibleGroups.map((group) => {
-                const groupCards = expressServices.filter((s) => s.group === group.id);
+                const groupCards = expressServices.filter(
+                  (s) => s.group === group.id && !SPOTLIGHT_SERVICE_IDS.has(s.id)
+                );
                 return (
                   <div key={group.id} data-testid={`service-section-${group.id}`}>
                     <div className="border-b border-slate-200 pb-4">
@@ -497,7 +513,10 @@ export default function Home() {
 
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedCategory(service)}
+                                  onClick={() => {
+                                    setPreselectedModalItems('');
+                                    setSelectedCategory(service);
+                                  }}
                                   data-testid={`book-now-${service.id}`}
                                   className={`mt-4 sm:mt-5 inline-flex w-full items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-gradient-to-br from-[#f97316] to-[#ea580c] font-bold text-white shadow-md shadow-orange-500/35 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-orange-500/50 cursor-pointer ${
                                     isDryFruit
@@ -514,6 +533,56 @@ export default function Home() {
                         );
                       })}
                     </div>
+
+                    {group.id === 'daily-food' && (
+                      <>
+                        <ModatiMuddaCard
+                          onBookOrder={(itemsText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'modati-mudda') || null;
+                            setPreselectedModalItems(itemsText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <TelanganaSnacksCard
+                          onBookOrder={(itemsText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'telangana-snacks') || null;
+                            setPreselectedModalItems(itemsText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                      </>
+                    )}
+
+                    {group.id === 'home-services' && (
+                      <>
+                        <ApplianceRepairCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'appliance-repair') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <LadyBeauticianCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'lady-beautician') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <MedicalAppointmentCard
+                          onBookOrder={(optionText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'medical-appointments') || null;
+                            setPreselectedModalItems(optionText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                      </>
+                    )}
                   </div>
                 );
               })}
@@ -571,7 +640,7 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* S Spot Courier - 10kg Weight Limit & Pricing Notice */}
+                {/* Sspart Courier - 10kg Weight Limit & Pricing Notice */}
                 <div
                   data-testid="weight-notice-card"
                   className="rounded-[20px] border-2 border-slate-200 bg-white p-5 sm:p-7 shadow-sm text-center"
@@ -583,7 +652,7 @@ export default function Home() {
                     బరువు పరిమితి మరియు చార్జీల వివరాలు
                   </h3>
                   <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                    మన S Spot Courier సర్వీసు ద్వారా గరిష్టంగా{' '}
+                    మన Sspart Courier సర్వీసు ద్వారా గరిష్టంగా{' '}
                     <strong className="font-bold text-slate-900">
                       10 కిలోల (Up to 10 kg) వరకు మాత్రమే
                     </strong>{' '}
@@ -1038,7 +1107,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* S Spot Courier - Order Form with GPS Map Location & WhatsApp Group */}
+        {/* Sspart Courier - Order Form with GPS Map Location & WhatsApp Group */}
         <section
           id="quick-order"
           className="bg-[#f8fafc] py-12 px-4 sm:px-6 border-t border-slate-200"
@@ -1052,7 +1121,7 @@ export default function Home() {
                 తక్షణ ఆర్డర్ &amp; ఇన్వైస్ · Booking &amp; Invoice
               </p>
               <h2 className="mt-2 font-display text-2xl font-extrabold leading-snug tracking-tight text-slate-900">
-                S Spot Courier &amp; Delivery
+                Sspart Courier &amp; Delivery
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 వేడి వేడి జొన్న రొట్టెలు &amp; పార్సెల్ డెలివరీ (మ్యాప్ లొకేషన్‌తో)
@@ -1370,7 +1439,11 @@ export default function Home() {
 
       <OrderModal
         category={selectedCategory}
-        onClose={() => setSelectedCategory(null)}
+        initialItems={preselectedModalItems}
+        onClose={() => {
+          setSelectedCategory(null);
+          setPreselectedModalItems('');
+        }}
       />
 
       <LocationPinModal

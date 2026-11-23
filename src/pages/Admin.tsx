@@ -419,7 +419,7 @@ export default function Admin() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold tracking-wider text-amber-600">
-              S Spot Courier · Dispatch Console
+              Sspart Courier · Dispatch Console
             </p>
             <h1 className="mt-1 font-display text-3xl font-bold text-[#0B0F17]">Operations</h1>
           </div>
