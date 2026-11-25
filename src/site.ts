@@ -16,6 +16,144 @@ export const LADY_BEAUTICIAN_IMAGE =
   '/src/assets/images/service_lady_beautician_1795444044639.jpg';
 export const MEDICAL_TEAM_IMAGE =
   '/src/assets/images/medical_professionals_team_1795453718881.jpg';
+export const WELDING_TECHNICIAN_IMAGE =
+  '/src/assets/images/service_welding_technician_1795478521012.jpg';
+export const PLUMBER_SERVICE_IMAGE =
+  '/src/assets/images/service_plumber_technician_1795479571910.jpg';
+export const ELECTRICIAN_SERVICE_IMAGE =
+  '/src/assets/images/service_electrician_wiring_1795479894098.jpg';
+export const CARPENTER_SERVICE_IMAGE =
+  '/src/assets/images/service_carpenter_woodwork_1795480239014.jpg';
+export const SOFA_REPAIR_IMAGE =
+  '/src/assets/images/service_sofa_repair_1795480681849.jpg';
+export const CAR_MECHANIC_IMAGE =
+  '/src/assets/images/service_car_mechanic_1795481110062.jpg';
+export const BIKE_REPAIR_IMAGE =
+  '/src/assets/images/service_bike_mechanic_1795481419159.jpg';
+export const CARE_PET_CLINIC_IMAGE =
+  '/src/assets/images/service_care_pet_clinic_1795494295167.jpg';
+export const PACKERS_MOVERS_IMAGE =
+  '/src/assets/images/service_packers_movers_1795494668355.jpg';
+export const INSURANCE_SERVICES_IMAGE =
+  '/src/assets/images/service_insurance_desk_1795524408608.jpg';
+export const AUTO_BRANDING_IMAGE_1 =
+  '/src/assets/images/service_auto_branding_1_1795539116129.jpg';
+export const AUTO_BRANDING_IMAGE_2 =
+  '/src/assets/images/service_auto_branding_2_1795539116369.jpg';
+export const FOOD_MENU_BURGER_IMAGE =
+  '/src/assets/images/food_menu_burger_1795571244594.jpg';
+export const FOOD_MENU_PIZZA_IMAGE =
+  '/src/assets/images/food_menu_pizza_1795571244503.jpg';
+export const FOOD_MENU_SANDWICH_IMAGE =
+  '/src/assets/images/food_menu_sandwich_1795571245526.jpg';
+export const CCTV_CAMERA_IMAGE =
+  '/src/assets/images/service_cctv_camera_technician_1795617314220.jpg';
+export const CCTV_PHONE = '9491954331';
+export const CCTV_WA = `https://wa.me/91${CCTV_PHONE}`;
+
+export const CCTV_SERVICE_TYPES = [
+  '📷 కొత్త సీసీ కెమెరా ఇన్స్టాలేషన్ (New CCTV Installation)',
+  '🔧 కెమెరా రిపేర్ & కేబుల్ వర్క్ (Camera Repair & Cabling)',
+  '📺 DVR / NVR & మొబైల్ వ్యూ సెటప్ (DVR / Mobile Setup)',
+  '🏠 హోమ్ / షాప్ / అపార్ట్‌మెంట్ సర్వీస్ (Home & Shop AMC)',
+] as const;
+
+export const SPECIAL_FOOD_MENU_ITEMS = [
+  {
+    id: 'burger',
+    name: 'Tasty Burger',
+    nameTe: 'టేస్టీ బర్గర్ (Tasty Burger)',
+    subtitle: 'Crispy Veg & Cheese Burger',
+    image: FOOD_MENU_BURGER_IMAGE,
+    waText: 'నమస్కారం, నాకు ఒక Burger కావాలి, ఆర్డర్ చేయండి.',
+  },
+  {
+    id: 'pizza',
+    name: 'Delicious Pizza',
+    nameTe: 'డిలిషియస్ పిజ్జా (Delicious Pizza)',
+    subtitle: 'Wood-Fired Cheese & Veggie Pizza',
+    image: FOOD_MENU_PIZZA_IMAGE,
+    waText: 'నమస్కారం, నాకు ఒక Pizza కావాలి, ఆర్డర్ చేయండి.',
+  },
+  {
+    id: 'sandwich',
+    name: 'Grilled Sandwich',
+    nameTe: 'గ్రిల్డ్ శాండ్‌విచ్ (Grilled Sandwich)',
+    subtitle: 'Golden Toasted Club Cheese Sandwich',
+    image: FOOD_MENU_SANDWICH_IMAGE,
+    waText: 'నమస్కారం, నాకు ఒక Sandwich కావాలి, ఆర్డర్ చేయండి.',
+  },
+] as const;
+
+export const AUTO_BRANDING_PACKAGES = [
+  '🛺 5 ఆటోలు · 1 నెల క్యాంపెయిన్ (5 Autos / 1 Month)',
+  '🛺 10 ఆటోలు · 1 నెల క్యాంపెయిన్ (10 Autos / 1 Month)',
+  '🛺 25+ ఆటోలు · మెగా లోకల్ క్యాంపెయిన్ (25+ Autos)',
+  '🎨 కస్టమ్ ఆటో హుడ్ + బ్యాక్ ప్యానెల్ బ్రాండింగ్',
+] as const;
+
+export const INSURANCE_SERVICE_TYPES = [
+  '🏍️ టూ-వీలర్ / బైక్ ఇన్సూరెన్స్ (Bike & Scooter Insurance)',
+  '🚗 కారు & కమర్షియల్ వాహన ఇన్సూరెన్స్ (Car & Commercial Vehicle)',
+  '🏥 హెల్త్ & ఫ్యామిలీ మెడికల్ ఇన్సూరెన్స్ (Health Insurance)',
+  '🛡️ లైఫ్, టర్మ్ & జనరల్ ఇన్సూరెన్స్ (Life & General Insurance)',
+] as const;
+
+export const PACKERS_MOVERS_TYPES = [
+  '🏠 హౌస్ షిఫ్టింగ్ (1BHK / 2BHK / 3BHK House Shifting)',
+  '🛋️ ఫర్నిచర్ & అప్లయన్సెస్ మూవింగ్ (Furniture Moving)',
+  '📦 లోకల్ & ఔట్‌స్టేషన్ ప్యాకింగ్ (Local & Outstation Shifting)',
+  '🏢 ఆఫీస్ షిఫ్టింగ్ & సురక్షిత ప్యాకింగ్ (Office Shifting)',
+] as const;
+
+export const CARE_PET_CLINIC_SERVICES = [
+  'రెగ్యులర్ చెకప్ (General Checkup)',
+  'టీకాలు (Vaccination)',
+  'అనారోగ్యం (Sickness Consultation)',
+  'డీవార్మింగ్ · సర్జరీ · గ్రూమింగ్ (Deworming, Surgery & Grooming)',
+] as const;
+
+export const BIKE_REPAIR_SERVICES = [
+  '🛢️ ఫుల్ బైక్ సర్వీసింగ్ & ఆయిల్ మార్పు (Bike General Service & Oil)',
+  '⚙️ బైక్ ఇంజిన్, క్లచ్ & బ్రేక్ వర్క్ (Engine, Clutch & Brake Work)',
+  '🚨 బైక్ బ్రేక్ డౌన్, పంక్చర్ & బ్యాటరీ సపోర్ట్ (Breakdown Assistance)',
+] as const;
+
+export const CAR_MECHANIC_SERVICES = [
+  '🔧 ఇంజిన్ చెకింగ్ & ట్యూన్-అప్ (Engine Diagnostics & Repair)',
+  '🔋 బ్యాటరీ జంప్-స్టార్ట్ & బ్రేక్ సర్వీస్ (Battery & Brake Work)',
+  '🛠️ ఆయిల్ మార్పు, ఫిల్టర్ & జనరల్ సర్వీసింగ్ (Car General Service)',
+] as const;
+
+export const SOFA_REPAIR_SERVICES = [
+  '🛋️ సోఫా స్ప్రింగ్ & ఫ్రేమ్ రిపేర్ (Sofa Frame & Spring)',
+  '🧵 ఫాబ్రిక్ / లెదర్ అప్‌హోల్‌స్టరీ & కవర్ మార్పు (Re-upholstery)',
+  '🧽 కుషన్ ఫోమ్ రీప్లేస్‌మెంట్ & రీ-ఫిట్టింగ్ (Cushion Work)',
+] as const;
+
+export const CARPENTER_SERVICES = [
+  '🪵 కొత్త ఫర్నిచర్ తయారీ & ఫిట్టింగ్ (Furniture Making)',
+  '🚪 డోర్లు, కిటికీలు & తాళాల రిపేర్లు (Doors & Locks)',
+  '🗄️ కప్‌బోర్డ్స్, కిచెన్ క్యాబినెట్లు & ఫర్నిచర్ రిపేర్',
+] as const;
+
+export const ELECTRICIAN_SERVICES = [
+  '🔌 కొత్త హౌస్ వైరింగ్ & రీ-వైరింగ్ (House Wiring)',
+  '💡 స్విచ్ బోర్డులు, ఫ్యాన్లు & LED లైట్స్ ఫిట్టింగ్',
+  '🔋 ఇన్వర్టర్ కనెక్షన్ & MCB బాక్స్ రిపేర్లు',
+] as const;
+
+export const PLUMBER_SERVICES = [
+  '🚰 ట్యాప్స్ & పైప్ లీకేజీ రిపేర్లు (Taps & Pipe Leakage)',
+  '🚿 బాత్రూమ్ & కిచెన్ సింక్ ఫిట్టింగ్స్ (Bathroom & Sink Fittings)',
+  '🛢️ వాటర్ ట్యాంక్ & మోటార్ కనెక్షన్ పనులు',
+] as const;
+
+export const WELDING_TECHNICIAN_SERVICES = [
+  '⚡ గేట్లు, గ్రిల్స్ & డోర్లు వెల్డింగ్ (Gates & Grills)',
+  '🛠️ ఇంటి వద్దే మెటల్ ఫ్యాబ్రికేషన్ రిపేర్లు',
+  '🔩 వాటర్ ట్యాంక్ స్టాండ్స్ & షెడ్స్ వెల్డింగ్',
+] as const;
 
 export const MEDICAL_SERVICE_OPTIONS = [
   {
@@ -138,7 +276,7 @@ export const serviceGroups: ServiceGroupMeta[] = [
     titleTe: 'రోజువారీ అవసరాలు & ఫుడ్ డెలివరీ',
     titleEn: 'Groceries, Food & Daily Needs',
     subtitle:
-      'సూపర్ బజార్ సరుకులు, కొబ్బరి నీళ్లు, కోడిగుడ్లు, టిఫిన్, భోజనం, జొన్న రొట్టెలు, మొదటి ముద్ద పలహారాలు, తెలంగాణ పిండి వంటలు మరియు ఐస్ క్రీమ్ డెలివరీ.',
+      'సూపర్ బజార్ సరుకులు, కొబ్బరి నీళ్లు, కోడిగుడ్లు, టిఫిన్, భోజనం, జొన్న రొట్టెలు, మొదటి ముద్ద పలహారాలు, తెలంగాణ పిండి వంటలు, బర్గర్, పిజ్జా, గ్రిల్డ్ శాండ్‌విచ్ మరియు ఐస్ క్రీమ్ డెలివరీ.',
   },
   {
     id: 'dry-fruits',
@@ -163,10 +301,11 @@ export const serviceGroups: ServiceGroupMeta[] = [
   },
   {
     id: 'courier-parcel',
-    kicker: 'Section 05 · Courier & Parcel',
-    titleTe: 'కొరియర్ & పార్సెల్ సర్వీసులు',
-    titleEn: 'Courier & Parcel Services',
-    subtitle: 'డాక్యుమెంట్లు, కీస్, ఆఫీసు ఫైల్స్ మరియు కస్టమ్ పికప్ & డ్రాప్ సర్వీస్.',
+    kicker: 'Section 05 · Courier, Parcel & Packers',
+    titleTe: 'కొరియర్, పార్సెల్ & ప్యాకర్స్ & మూవర్స్',
+    titleEn: 'Courier, Parcel & Packers Services',
+    subtitle:
+      'డాక్యుమెంట్లు, కీస్, ఆఫీసు ఫైల్స్, కస్టమ్ పికప్ & డ్రాప్ మరియు S Spot Packers & Movers (హౌస్ & ఆఫీస్ షిఫ్టింగ్) సేవలు.',
   },
   {
     id: 'home-services',
@@ -174,7 +313,7 @@ export const serviceGroups: ServiceGroupMeta[] = [
     titleTe: 'హోమ్ సర్వీసులు',
     titleEn: 'Home Grooming & Services',
     subtitle:
-      'మీ ఇంటి వద్దకే అనుభవజ్ఞులైన డాక్టర్, హోమ్ కేర్ నర్స్, డెంటిస్ట్ & ల్యాబ్ టెస్ట్, ఫిజియోథెరపీ, హోమ్ ట్యూషన్ టీచర్, లేడీ బ్యూటిషన్, ఫ్రిడ్జ్/వాషింగ్ మెషిన్/RO రిపేర్, కార్ వాషింగ్, ఏసీ సర్వీస్ & రిపేర్, JCB, హెయిర్ సెలూన్, డ్రై క్లీనింగ్ సేవలు.',
+      'మీ ఇంటి వద్దకే అనుభవజ్ఞులైన డాక్టర్, హోమ్ కేర్ నర్స్, డెంటిస్ట్ & ల్యాబ్ టెస్ట్, ఫిజియోథెరపీ, Care Pet Clinic (పెట్ క్లినిక్), అన్ని రకాల ఇన్సూరెన్స్ సేవలు (బైక్, కమర్షియల్, హెల్త్), ఆటో యాడ్స్ & టెంటు బ్రాండింగ్, సీసీ కెమెరా సర్వీస్ & ఇన్స్టాలేషన్, హోమ్ ట్యూషన్ టీచర్, లేడీ బ్యూటిషన్, వెల్డింగ్ టెక్నీషియన్, ప్లంబర్, ఎలక్ట్రీషియన్, కార్పెంటర్, సోఫా రిపేర్, కార్ మెకానిక్, బైక్ రిపేర్, ఫ్రిడ్జ్/వాషింగ్ మెషిన్/RO రిపేర్, కార్ వాషింగ్, ఏసీ సర్వీస్ & రిపేర్, JCB, హెయిర్ సెలూన్, డ్రై క్లీనింగ్ సేవలు.',
   },
 ];
 
@@ -302,6 +441,20 @@ export const expressServices: ExpressServiceCategory[] = [
     shopPlaceholder: 'ఇంట్లో తయారుచేసిన పిండి వంటలు / స్థానిక స్వీట్ & హాట్ షాప్',
     itemsPlaceholder: 'ఉదా: 500g సకినాలు, 500g చెక్కలు, 250g అరిసెలు',
   },
+  {
+    id: 'special-food-menu',
+    group: 'daily-food',
+    no: '47',
+    titleTe: 'మా ప్రత్యేక రుచులు - బర్గర్, పిజ్జా & శాండ్‌విచ్',
+    titleEn: 'Tasty Burger, Pizza & Sandwich',
+    modalLabel: '🍔 మా ప్రత్యేక రుచులు - ఫాస్ట్ ఫుడ్ మెనూ (Burger, Pizza & Sandwich)',
+    packInfo: 'Tasty Burger · Delicious Pizza · Grilled Sandwich · తక్షణ డెలివరీ',
+    description:
+      'వేడి వేడి టేస్టీ బర్గర్, డిలిషియస్ పిజ్జా మరియు గ్రిల్డ్ శాండ్‌విచ్ నేరుగా మీ ఇంటి వద్దకే వేగంగా డెలివరీ చేయబడును.',
+    image: FOOD_MENU_BURGER_IMAGE,
+    shopPlaceholder: 'ఉదా: మీకు నచ్చిన ఫాస్ట్ ఫుడ్ / కేఫ్ / స్థానిక బేకరీ పేరు (Optional)',
+    itemsPlaceholder: 'ఉదా: 1 Tasty Burger, 1 Delicious Pizza, 2 Grilled Sandwich',
+  },
 
   // Section 2: Shopping & Spare Parts Delivery (5 new cards)
   {
@@ -398,6 +551,20 @@ export const expressServices: ExpressServiceCategory[] = [
     image: '/src/assets/images/service_documents_office_1795241436480.jpg',
     shopPlaceholder: 'ఉదా: ఇల్లు / ఆఫీసు / లాయర్ లేదా CA ఆఫీసు చిరునామా',
     itemsPlaceholder: 'ఉదా: సీల్డ్ డాక్యుమెంట్ ఎన్వలప్ / ఇంటి తాళాల సెట్ / లంచ్ క్యారియర్',
+  },
+  {
+    id: 'packers-movers',
+    group: 'courier-parcel',
+    no: '44',
+    titleTe: '🚚 S Spot Packers & Movers',
+    titleEn: 'House & Office Shifting',
+    modalLabel: '🚚 S Spot Packers & Movers (హౌస్ & ఆఫీస్ షిఫ్టింగ్)',
+    packInfo: 'హౌస్ షిఫ్టింగ్ · ఫర్నిచర్ మూవింగ్ · లోకల్ & ఔట్‌స్టేషన్ · సురక్షిత ప్యాకింగ్',
+    description:
+      'ఇంటి మార్పు & ఆఫీస్ షిఫ్టింగ్ సురక్షితంగా — హౌస్ షిఫ్టింగ్, ఫర్నిచర్ మూవింగ్, లోకల్ & ఔట్‌స్టేషన్ సేవలు మరియు సురక్షిత ప్యాకింగ్.',
+    image: PACKERS_MOVERS_IMAGE,
+    shopPlaceholder: 'ఉదా: దిల్‌సుఖ్‌నగర్, హైదరాబాద్',
+    itemsPlaceholder: 'ఉదా: 2BHK ఇల్లు - బెడ్, సోఫా, ఫ్రిజ్, వాషింగ్ మెషిన్',
   },
 
   // Section 4: Home Services
@@ -538,6 +705,160 @@ export const expressServices: ExpressServiceCategory[] = [
     image: MEDICAL_TEAM_IMAGE,
     shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 5:00 PM / రేపు ఉదయం 10:00 AM',
     itemsPlaceholder: 'ఉదా: జనరల్ డాక్టర్ / హోమ్ కేర్ నర్స్ / బ్లడ్ టెస్ట్ వివరాలు',
+  },
+  {
+    id: 'welding-technician',
+    group: 'home-services',
+    no: '36',
+    titleTe: 'వెల్డింగ్ టెక్నీషియన్ సర్వీస్',
+    titleEn: 'Welding & Metal Fabrication',
+    modalLabel: '🔥 వెల్డింగ్ టెక్నీషియన్ బుకింగ్ (Welding Technician)',
+    packInfo: 'గేట్లు, గ్రిల్స్ & డోర్లు · మెటల్ ఫ్యాబ్రికేషన్ · వాటర్ ట్యాంక్ స్టాండ్స్ & షెడ్స్',
+    description:
+      'అనుభవజ్ఞులైన టెక్నీషియన్ల ద్వారా మీ ఇంటి వద్దే గేట్లు, గ్రిల్స్, డోర్లు, వాటర్ ట్యాంక్ స్టాండ్స్ & షెడ్స్ వెల్డింగ్ మరియు మెటల్ రిపేర్ పనులు.',
+    image: WELDING_TECHNICIAN_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 4:00 PM / రేపు ఉదయం 10:00 AM',
+    itemsPlaceholder: 'ఉదా: గేట్ హింజ్ వెల్డింగ్ / గ్రిల్ రిపేర్ / వాటర్ ట్యాంక్ స్టాండ్',
+  },
+  {
+    id: 'plumber-service',
+    group: 'home-services',
+    no: '37',
+    titleTe: 'ప్లంబర్ & పైప్ రిపేర్ సర్వీస్',
+    titleEn: 'Plumbing & Pipe Repair',
+    modalLabel: '🔧 ప్లంబర్ సర్వీస్ బుకింగ్ (Plumbing & Pipe Repair)',
+    packInfo: 'ట్యాప్స్ & పైప్ లీకేజీ · బాత్రూమ్ & సింక్ ఫిట్టింగ్స్ · వాటర్ ట్యాంక్ & మోటార్ కనెక్షన్',
+    description:
+      'అనుభవజ్ఞులైన ప్లంబర్ల ద్వారా మీ ఇంటి వద్దే అన్ని రకాల పైప్ లీకేజీలు, ట్యాప్ రిపేర్లు, బాత్రూమ్/కిచెన్ సింక్ ఫిట్టింగ్స్ మరియు వాటర్ ట్యాంక్ పనులు.',
+    image: PLUMBER_SERVICE_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 4:00 PM / రేపు ఉదయం 9:00 AM',
+    itemsPlaceholder: 'ఉదా: కిచెన్ సింక్ పైప్ లీకేజీ / కొత్త ట్యాప్ ఫిట్టింగ్ / మోటార్ కనెక్షన్',
+  },
+  {
+    id: 'electrician-service',
+    group: 'home-services',
+    no: '38',
+    titleTe: 'హౌస్ వైరింగ్ & ఎలక్ట్రీషియన్',
+    titleEn: 'House Wiring & Electrician',
+    modalLabel: '⚡ హౌస్ వైరింగ్ & ఎలక్ట్రీషియన్ బుకింగ్ (Electrician)',
+    packInfo: 'హౌస్ వైరింగ్ · స్విచ్ బోర్డ్స్ & ఫ్యాన్లు · ఇన్వర్టర్ & MCB బాక్స్ రిపేర్లు',
+    description:
+      'అనుభవజ్ఞులైన ఎలక్ట్రీషియన్ల ద్వారా మీ ఇంటి వద్దే కొత్త హౌస్ వైరింగ్, స్విచ్ బోర్డులు, ఫ్యాన్లు, LED లైట్స్ మరియు ఇన్వర్టర్ & MCB బాక్స్ రిపేర్ పనులు.',
+    image: ELECTRICIAN_SERVICE_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 5:00 PM / రేపు ఉదయం 10:00 AM',
+    itemsPlaceholder: 'ఉదా: సీలింగ్ ఫ్యాన్ ఫిట్టింగ్ / MCB ట్రిప్ సమస్య / ఇన్వర్టర్ కనెక్షన్',
+  },
+  {
+    id: 'carpenter-service',
+    group: 'home-services',
+    no: '39',
+    titleTe: 'కార్పెంటర్ సర్వీసెస్',
+    titleEn: 'Carpenter & Woodwork Services',
+    modalLabel: '🪚 కార్పెంటర్ సర్వీసెస్ బుకింగ్ (Carpenter Services)',
+    packInfo: 'వుడ్ వర్క్ · ఫర్నిచర్ తయారీ · డోర్లు, కప్‌బోర్డ్స్ & రిపేర్ సేవలు',
+    description:
+      'అన్ని రకాల వుడ్ వర్క్, ఫర్నిచర్ తయారీ మరియు రిపేర్ సేవల కోసం ఇప్పుడే బుక్ చేసుకోండి.',
+    image: CARPENTER_SERVICE_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 4:00 PM / రేపు ఉదయం 10:00 AM',
+    itemsPlaceholder: 'ఉదా: డోర్ హింజ్ రిపేర్ / కప్‌బోర్డ్ ఫిట్టింగ్ / కొత్త వుడ్ వర్క్',
+  },
+  {
+    id: 'sofa-repair',
+    group: 'home-services',
+    no: '40',
+    titleTe: 'సోఫా రిపేర్ & కుషన్ సర్వీసెస్',
+    titleEn: 'Sofa Repair & Cushion Services',
+    modalLabel: '🛋️ సోఫా రిపేర్ & కుషన్ సర్వీసెస్ (Sofa Repair)',
+    packInfo: 'సోఫా ఫ్రేమ్ · కుషన్ ఫోమ్ మార్పు · ఫాబ్రిక్ & లెదర్ అప్‌హోల్‌స్టరీ',
+    description:
+      'అన్ని రకాల సోఫాలు, కుషన్ వర్క్ మరియు ఫర్నిచర్ రిపేర్ సేవల కోసం ఇప్పుడే బుక్ చేసుకోండి.',
+    image: SOFA_REPAIR_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 4:00 PM / రేపు ఉదయం 11:00 AM',
+    itemsPlaceholder: 'ఉదా: 3-సీటర్ సోఫా కుషన్ ఫోమ్ మార్పు / ఫాబ్రిక్ మార్పు',
+  },
+  {
+    id: 'car-mechanic',
+    group: 'home-services',
+    no: '41',
+    titleTe: 'కార్ మెకానిక్ సర్వీసెస్',
+    titleEn: 'Car Mechanic Services',
+    modalLabel: '🚗 కార్ మెకానిక్ సర్వీసెస్ (Car Mechanic & Engine Repair)',
+    packInfo: 'ఇంజిన్ చెకింగ్ · బ్యాటరీ & బ్రేక్ రిపేర్ · ఆయిల్ & జనరల్ సర్వీసింగ్',
+    description:
+      'అన్ని రకాల కార్ రిపేర్లు, ఇంజిన్ చెకింగ్ మరియు మెకానిక్ సేవల కోసం ఇప్పుడే బుక్ చేసుకోండి.',
+    image: CAR_MECHANIC_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 4:00 PM / రేపు ఉదయం 10:00 AM',
+    itemsPlaceholder: 'ఉదా: కారు స్టార్ట్ కావడం లేదు / ఇంజిన్ చెకింగ్ / బ్రేక్ సర్వీస్',
+  },
+  {
+    id: 'bike-repair',
+    group: 'home-services',
+    no: '42',
+    titleTe: 'బైక్ రిపేర్ సర్వీసెస్',
+    titleEn: 'Bike Repair & Servicing',
+    modalLabel: '🏍️ బైక్ రిపేర్ సర్వీసెస్ (Bike Mechanic & Breakdown)',
+    packInfo: 'ఇంజిన్ వర్క్ · జనరల్ సర్వీసింగ్ · బ్రేక్ డౌన్ సహాయం',
+    description:
+      'అన్ని రకాల బైక్ ఇంజిన్ వర్క్, సర్వీసింగ్ మరియు బ్రేక్ డౌన్ సేవల కోసం ఇప్పుడే బుక్ చేసుకోండి.',
+    image: BIKE_REPAIR_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 4:00 PM / రేపు ఉదయం 10:00 AM',
+    itemsPlaceholder: 'ఉదా: ఫుల్ బైక్ సర్వీసింగ్ / ఇంజిన్ స్టార్ట్ కావడం లేదు / బ్రేక్ డౌన్',
+  },
+  {
+    id: 'care-pet-clinic',
+    group: 'home-services',
+    no: '43',
+    titleTe: '🐾 Care Pet Clinic (పెట్ క్లినిక్)',
+    titleEn: 'Care Pet Clinic · Veterinary Care',
+    modalLabel: '🐾 Care Pet Clinic (పెట్ క్లినిక్ అపాయింట్మెంట్)',
+    packInfo: 'టీకాలు (Vaccination) · డీవార్మింగ్ · సర్జరీ · గ్రూమింగ్',
+    description:
+      'మీ పెంపుడు జంతువుల కోసం ఉత్తమ వైద్య సేవలు — రెగ్యులర్ చెకప్, టీకాలు, అనారోగ్యం చికిత్స మరియు గ్రూమింగ్ అపాయింట్మెంట్.',
+    image: CARE_PET_CLINIC_IMAGE,
+    shopPlaceholder: 'ఉదా: రేపు సాయంత్రం 5 గంటలకు',
+    itemsPlaceholder: 'ఉదా: కుక్క (డాగీ) - టీకాలు / రెగ్యులర్ చెకప్',
+  },
+  {
+    id: 'insurance-services',
+    group: 'home-services',
+    no: '45',
+    titleTe: 'అన్ని రకాల ఇన్సూరెన్స్ సేవలు',
+    titleEn: 'Bike, Commercial & Health Insurance',
+    modalLabel: '🛡️ అన్ని రకాల ఇన్సూరెన్స్ సేవలు (Insurance Booking)',
+    packInfo: 'బైక్ & కారు · కమర్షియల్ వాహనాలు · హెల్త్ & లైఫ్ ఇన్సూరెన్స్',
+    description:
+      'మీ వాహనాలు మరియు ఆరోగ్యానికి పూర్తి రక్షణ — బైక్, కారు, కమర్షియల్ వాహనాలు మరియు ఫ్యామిలీ హెల్త్ ఇన్సూరెన్స్ తక్షణ పాలసీ సేవలు.',
+    image: INSURANCE_SERVICES_IMAGE,
+    shopPlaceholder: 'ఉదా: కొత్త పాలసీ / ఇన్సూరెన్స్ రెన్యూవల్',
+    itemsPlaceholder: 'ఉదా: TS07 XX 1234 బైక్ / కారు ఇన్సూరెన్స్ లేదా ఫ్యామిలీ హెల్త్ ప్లాన్',
+  },
+  {
+    id: 'auto-hood-branding',
+    group: 'home-services',
+    no: '46',
+    titleTe: '🛺 ఆటో యాడ్స్ & టెంటు బ్రాండింగ్',
+    titleEn: 'Auto Hood & Ads Branding',
+    modalLabel: '🛺 ఆటో యాడ్స్ & టెంటు బ్రాండింగ్ (S Spot Mobility)',
+    packInfo: 'హై మొబైల్ పబ్లిసిటీ · లోకల్ ఏరియా రీచ్ · బెస్ట్ ప్రైసింగ్',
+    description:
+      'మీ వ్యాపార ప్రచారం కోసం ఆటో హుడ్ / టెంటు అడ్వర్టైజింగ్ సేవలు — లోకల్ మార్కెట్లు మరియు ప్రధాన రోడ్లలో గరిష్ట ప్రచారం.',
+    image: AUTO_BRANDING_IMAGE_1,
+    shopPlaceholder: 'ఉదా: 10 ఆటోలు (1 Month)',
+    itemsPlaceholder: 'టెంటు కలర్ లేదా డిజైన్ వివరాలు',
+  },
+  {
+    id: 'cctv-camera-service',
+    group: 'home-services',
+    no: '48',
+    titleTe: '📷 సీసీ కెమెరా సర్వీస్ బుకింగ్',
+    titleEn: 'CCTV Camera Installation & Repair',
+    modalLabel: '📷 సీసీ కెమెరా సర్వీస్ & టెక్నీషియన్ బుకింగ్ (CCTV Service)',
+    packInfo: 'కొత్త కెమెరా ఇన్స్టాలేషన్ · రిపేర్ & కేబుల్ వర్క్ · DVR/NVR మొబైల్ వ్యూ',
+    description:
+      'నిబంధనలకు అంగీకరించి వాట్సాప్ ద్వారా మీ సీసీ కెమెరా టెక్నీషియన్ను బుక్ చేసుకోండి.',
+    image: CCTV_CAMERA_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 5:00 PM / రేపు ఉదయం 10:00 AM',
+    itemsPlaceholder: 'ఉదా: 4 HD కెమెరాల కొత్త ఇన్స్టాలేషన్ లేదా DVR మొబైల్ వ్యూ సమస్య',
   },
 
   // Section 5 / Dedicated Grid: Premium Dry Fruits Delivery (2x2 Grid)

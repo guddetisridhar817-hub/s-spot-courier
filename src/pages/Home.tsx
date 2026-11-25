@@ -16,27 +16,39 @@ import {
   Phone,
   Scale,
   ShieldAlert,
-  Smartphone,
   Truck,
   Zap,
 } from 'lucide-react';
-import {Footer, Nav, Reveal, StickyCallBar, WhatsAppButton} from '@/src/components/Chrome';
+import {Footer, Nav, Reveal, WhatsAppButton} from '@/src/components/Chrome';
 import ApplianceRepairCard from '@/src/components/ApplianceRepairCard';
+import AutoBrandingCard from '@/src/components/AutoBrandingCard';
+import BikeRepairCard from '@/src/components/BikeRepairCard';
+import CarePetClinicCard from '@/src/components/CarePetClinicCard';
+import CarMechanicCard from '@/src/components/CarMechanicCard';
+import CarpenterServiceCard from '@/src/components/CarpenterServiceCard';
+import CctvCameraServiceCard from '@/src/components/CctvCameraServiceCard';
+import ElectricianServiceCard from '@/src/components/ElectricianServiceCard';
+import InsuranceServicesCard from '@/src/components/InsuranceServicesCard';
 import LadyBeauticianCard from '@/src/components/LadyBeauticianCard';
 import LocationPinModal from '@/src/components/LocationPinModal';
 import type {MapCoords} from '@/src/components/LocationPinModal';
 import MedicalAppointmentCard from '@/src/components/MedicalAppointmentCard';
 import ModatiMuddaCard from '@/src/components/ModatiMuddaCard';
 import OrderModal from '@/src/components/OrderModal';
+import PackersMoversCard from '@/src/components/PackersMoversCard';
+import PlumberServiceCard from '@/src/components/PlumberServiceCard';
+import RideGoTopCard from '@/src/components/RideGoTopCard';
+import SofaRepairCard from '@/src/components/SofaRepairCard';
+import SpecialFoodMenuCard from '@/src/components/SpecialFoodMenuCard';
+import TechnicianAgreementBox from '@/src/components/TechnicianAgreementBox';
 import TelanganaSnacksCard from '@/src/components/TelanganaSnacksCard';
+import WeldingTechnicianCard from '@/src/components/WeldingTechnicianCard';
 import {
   API,
   BUSINESS_INFO,
   EV_SCOOTY_IMAGE,
   HERO_IMAGE,
   PHONE,
-  RIDEGO_LOGO,
-  RIDEGO_URL,
   WA,
   WHATSAPP_GROUP_URL,
   buildAdminInvoice,
@@ -89,6 +101,19 @@ const SPOTLIGHT_SERVICE_IDS = new Set([
   'appliance-repair',
   'lady-beautician',
   'medical-appointments',
+  'welding-technician',
+  'plumber-service',
+  'electrician-service',
+  'carpenter-service',
+  'sofa-repair',
+  'car-mechanic',
+  'bike-repair',
+  'care-pet-clinic',
+  'packers-movers',
+  'insurance-services',
+  'auto-hood-branding',
+  'cctv-camera-service',
+  'special-food-menu',
 ]);
 
 export default function Home() {
@@ -382,6 +407,9 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Sspart Courier బ్యానర్ కింద వచ్చే RideGo Mobility కార్డ్ */}
+        <RideGoTopCard />
+
         {/* All Service Category Sections */}
         <section id="services" className="bg-slate-50/70 py-14 lg:py-20">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -402,7 +430,7 @@ export default function Home() {
                   data-testid="service-section-filters"
                 >
                   {[
-                    {id: 'all', label: 'అన్నీ (All 35)'},
+                    {id: 'all', label: 'అన్నీ (All 48)'},
                     {id: 'daily-food', label: 'ఫుడ్ & సరుకులు'},
                     {id: 'dry-fruits', label: 'డ్రై ఫ్రూట్స్'},
                     {id: 'non-veg', label: 'నాన్వెజ్'},
@@ -552,7 +580,26 @@ export default function Home() {
                             setSelectedCategory(target);
                           }}
                         />
+                        <SpecialFoodMenuCard
+                          onBookOrder={(itemsText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'special-food-menu') || null;
+                            setPreselectedModalItems(itemsText);
+                            setSelectedCategory(target);
+                          }}
+                        />
                       </>
+                    )}
+
+                    {group.id === 'courier-parcel' && (
+                      <PackersMoversCard
+                        onBookOrder={(selectedTypes) => {
+                          const target =
+                            expressServices.find((s) => s.id === 'packers-movers') || null;
+                          setPreselectedModalItems(selectedTypes);
+                          setSelectedCategory(target);
+                        }}
+                      />
                     )}
 
                     {group.id === 'home-services' && (
@@ -581,6 +628,95 @@ export default function Home() {
                             setSelectedCategory(target);
                           }}
                         />
+                        <WeldingTechnicianCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'welding-technician') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <PlumberServiceCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'plumber-service') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <ElectricianServiceCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'electrician-service') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <CarpenterServiceCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'carpenter-service') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <SofaRepairCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'sofa-repair') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <CarMechanicCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'car-mechanic') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <BikeRepairCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'bike-repair') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <CarePetClinicCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'care-pet-clinic') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <InsuranceServicesCard
+                          onBookOrder={(servicesText) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'insurance-services') || null;
+                            setPreselectedModalItems(servicesText);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <AutoBrandingCard
+                          onBookOrder={(selectedPackage) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'auto-hood-branding') || null;
+                            setPreselectedModalItems(selectedPackage);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <CctvCameraServiceCard
+                          onBookOrder={(selectedServices) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'cctv-camera-service') || null;
+                            setPreselectedModalItems(selectedServices);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <TechnicianAgreementBox />
                       </>
                     )}
                   </div>
@@ -938,48 +1074,6 @@ export default function Home() {
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          </Reveal>
-        </section>
-
-        {/* RideGo Mobility App Promotion Section */}
-        <section id="ridego" className="bg-slate-50/80 py-10 px-4 sm:px-6 mb-10 border-y border-slate-200/70">
-          <Reveal>
-            <div
-              data-testid="ridego-promo-section"
-              className="mx-auto w-full max-w-[450px] rounded-[20px] border-2 border-amber-400 bg-white px-6 py-9 shadow-lg text-center"
-            >
-              <div className="mx-auto inline-flex items-center justify-center rounded-2xl bg-white p-1.5 shadow-sm border border-amber-200">
-                <img
-                  src={RIDEGO_LOGO}
-                  alt="RideGo Mobility Logo"
-                  className="h-28 w-28 sm:h-32 sm:w-32 rounded-xl object-contain"
-                />
-              </div>
-
-              <h2 className="mt-5 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-                RideGo Mobility
-              </h2>
-              <p className="mt-2.5 text-sm sm:text-base font-bold text-[#FF6B00]">
-                ఫిక్స్డ్ ధరలు • ఎలాంటి పీక్ ఛార్జీలు లేవు • సురక్షిత ప్రయాణం
-              </p>
-              <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                క్యాబ్స్, ఆటోలు &amp; పార్సెల్ బైక్ బుకింగ్ కోసం ఇప్పుడే యాప్ డౌన్లోడ్ చేసుకోండి!
-              </p>
-
-              <div className="mt-6">
-                <a
-                  href={RIDEGO_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="ridego-download-button"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition-colors duration-150 hover:bg-slate-800"
-                >
-                  <Smartphone size={18} className="text-amber-400 shrink-0" />
-                  <span>Download RideGo App (Play Store)</span>
-                  <ArrowUpRight size={16} className="text-amber-400 shrink-0" />
-                </a>
               </div>
             </div>
           </Reveal>
@@ -1432,10 +1526,47 @@ export default function Home() {
             </div>
           </Reveal>
         </section>
+
+        {/* Highlighted Terms & Conditions Box above Footer */}
+        <section
+          id="terms"
+          aria-labelledby="terms-heading"
+          className="border-t border-amber-200 bg-amber-50/40 py-8 px-4 sm:px-6"
+        >
+          <div className="mx-auto max-w-4xl">
+            <div
+              data-testid="terms-conditions-box"
+              className="rounded-2xl border-2 border-amber-300 bg-[#fffbeb] px-6 py-6 sm:px-8 sm:py-7 shadow-sm"
+            >
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-wider text-[#b45309]">
+                <ShieldAlert size={16} className="shrink-0 text-[#d97706]" />
+                <span>ముఖ్య గమనిక</span>
+                <span aria-hidden="true" className="text-amber-400">
+                  ·
+                </span>
+                <span>Terms &amp; Conditions</span>
+              </div>
+
+              <h2
+                id="terms-heading"
+                className="mt-2 font-display text-xl sm:text-2xl font-extrabold text-[#78350f]"
+              >
+                షరతులు:
+              </h2>
+
+              <ol className="mt-3 space-y-2.5 text-sm sm:text-base font-semibold leading-relaxed text-[#78350f]">
+                <li>1. ఓన్లీ డెలివరీ కి మాత్రమే ఈ రేట్స్ వర్తిస్తాయి.</li>
+                <li>
+                  2. సర్వీస్ ప్రొవైడర్స్ కు (టెక్నీషియన్స్, బ్యూటిషన్ మొదలైనవి) ఈ డెలివరీ రేట్స్ కు
+                  ఎటువంటి సంబంధం ఉండదు.
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
       </main>
 
-      <Footer withStickyOffset />
-      <StickyCallBar />
+      <Footer />
 
       <OrderModal
         category={selectedCategory}

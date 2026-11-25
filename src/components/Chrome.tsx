@@ -557,7 +557,7 @@ export function InstallBottomBanner() {
       data-testid="bottom-install-banner"
       role="region"
       aria-label="Install Sspart Courier App"
-      className="fixed bottom-13 inset-x-2.5 sm:inset-x-auto sm:bottom-16 sm:left-4 z-40 sm:max-w-lg rounded-2xl border border-orange-200 bg-white/98 p-2.5 sm:p-3 shadow-xl backdrop-blur-md"
+      className="fixed bottom-3 inset-x-2.5 sm:inset-x-auto sm:bottom-4 sm:left-4 z-40 sm:max-w-lg rounded-2xl border border-orange-200 bg-white/98 p-2.5 sm:p-3 shadow-xl backdrop-blur-md"
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">

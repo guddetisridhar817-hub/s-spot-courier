@@ -5,17 +5,33 @@ import {ArrowUpRight, Check, CheckCircle2, Copy, MessageCircle, X} from 'lucide-
 import {
   API,
   APPLIANCE_REPAIR_SERVICES,
+  AUTO_BRANDING_PACKAGES,
+  BIKE_REPAIR_SERVICES,
+  CARE_PET_CLINIC_SERVICES,
+  CARPENTER_SERVICES,
+  CAR_MECHANIC_SERVICES,
+  CCTV_SERVICE_TYPES,
+  CCTV_WA,
+  ELECTRICIAN_SERVICES,
+  INSURANCE_SERVICE_TYPES,
   LADY_BEAUTICIAN_SERVICES,
   MEDICAL_SERVICE_OPTIONS,
   MODATI_MUDDA_MENU,
+  PACKERS_MOVERS_TYPES,
+  PLUMBER_SERVICES,
+  SOFA_REPAIR_SERVICES,
+  SPECIAL_FOOD_MENU_ITEMS,
   TELANGANA_SNACKS_ITEMS,
   WA,
+  WELDING_TECHNICIAN_SERVICES,
   WHATSAPP_GROUP_URL,
   buildAdminInvoice,
   buildRiderSafeInvoice,
   expressServices,
 } from '@/src/site';
 import type {ExpressServiceCategory} from '@/src/site';
+import {CustomerTermsPopupModal} from '@/src/components/TechnicianAgreementBox';
+import {CctvTermsPopupModal} from '@/src/components/CctvCameraServiceCard';
 
 interface OrderFormState {
   categoryLabel: string;
@@ -43,6 +59,10 @@ interface OrderFormState {
   jonna_quantity: string;
   jonna_custom_quantity: string;
   jonna_addon: string;
+  pet_details: string;
+  pet_time: string;
+  shift_date: string;
+  auto_count: string;
   pickup_date: string;
   time_slot: string;
   delivery_address: string;
@@ -191,6 +211,10 @@ export default function OrderModal({
     jonna_quantity: '10 Rotis',
     jonna_custom_quantity: '',
     jonna_addon: 'నువ్వుల పొడి (Sesame Podi)',
+    pet_details: '',
+    pet_time: '',
+    shift_date: '',
+    auto_count: '',
     pickup_date: getTodayDateString(),
     time_slot: SALON_TIME_SLOTS[1],
     delivery_address: '',
@@ -200,6 +224,8 @@ export default function OrderModal({
   const [confirmed, setConfirmed] = useState<OrderConfirmation | null>(null);
   const [copied, setCopied] = useState(false);
   const [summaryCopied, setSummaryCopied] = useState(false);
+  const [techTermsAccepted, setTechTermsAccepted] = useState(false);
+  const [showTechTermsModal, setShowTechTermsModal] = useState(false);
 
   const resetBookingForm = () => {
     const targetCategory = category;
@@ -229,6 +255,10 @@ export default function OrderModal({
       jonna_quantity: '10 Rotis',
       jonna_custom_quantity: '',
       jonna_addon: 'నువ్వుల పొడి (Sesame Podi)',
+      pet_details: '',
+      pet_time: '',
+      shift_date: '',
+      auto_count: '',
       pickup_date: getTodayDateString(),
       time_slot: SALON_TIME_SLOTS[1],
       delivery_address: '',
@@ -244,7 +274,9 @@ export default function OrderModal({
         customer_name: '',
         phone: '',
         shop_name: '',
-        items_list: initialItems || '',
+        items_list:
+          initialItems ||
+          (category.id === 'care-pet-clinic' ? CARE_PET_CLINIC_SERVICES[0] : ''),
         dry_fruit_quantity: '500g',
         dry_fruit_custom_quantity: '',
         nonveg_quantity: '1kg',
@@ -265,23 +297,29 @@ export default function OrderModal({
         jonna_quantity: '10 Rotis',
         jonna_custom_quantity: '',
         jonna_addon: 'నువ్వుల పొడి (Sesame Podi)',
+        pet_details: '',
+        pet_time: '',
+        shift_date: '',
+        auto_count: '',
         pickup_date: getTodayDateString(),
         time_slot: SALON_TIME_SLOTS[1],
         delivery_address: '',
       });
       setError('');
       setConfirmed(null);
+      setTechTermsAccepted(false);
+      setShowTechTermsModal(false);
     }
   }, [category, initialItems]);
 
   useEffect(() => {
     if (!category) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !showTechTermsModal) onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [category, onClose]);
+  }, [category, showTechTermsModal, onClose]);
 
   if (!category) return null;
 
@@ -301,6 +339,20 @@ export default function OrderModal({
   const isApplianceRepairService = activeCategoryObj.id === 'appliance-repair';
   const isLadyBeauticianService = activeCategoryObj.id === 'lady-beautician';
   const isMedicalAppointmentService = activeCategoryObj.id === 'medical-appointments';
+  const isWeldingTechnicianService = activeCategoryObj.id === 'welding-technician';
+  const isPlumberService = activeCategoryObj.id === 'plumber-service';
+  const isElectricianService = activeCategoryObj.id === 'electrician-service';
+  const isCarpenterService = activeCategoryObj.id === 'carpenter-service';
+  const isSofaRepairService = activeCategoryObj.id === 'sofa-repair';
+  const isCarMechanicService = activeCategoryObj.id === 'car-mechanic';
+  const isBikeRepairService = activeCategoryObj.id === 'bike-repair';
+  const isCarePetClinicService = activeCategoryObj.id === 'care-pet-clinic';
+  const isPackersMoversService = activeCategoryObj.id === 'packers-movers';
+  const isInsuranceService = activeCategoryObj.id === 'insurance-services';
+  const isAutoBrandingService = activeCategoryObj.id === 'auto-hood-branding';
+  const isCctvCameraService = activeCategoryObj.id === 'cctv-camera-service';
+  const isSpecialFoodMenuService = activeCategoryObj.id === 'special-food-menu';
+  const isHomeServiceGroup = activeCategoryObj.group === 'home-services';
   const isDryFruitService = activeCategoryObj.group === 'dry-fruits';
   const isNonVegService = activeCategoryObj.group === 'non-veg';
 
@@ -586,6 +638,208 @@ export default function OrderModal({
       ].join('\n');
     }
 
+    if (isWeldingTechnicianService) {
+      const bookingId = trackingId || `WELD-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        'నమస్కారం! నాకు వెల్డింగ్ టెక్నీషియన్ సర్వీస్ కావాలి.',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🔥 *వెల్డింగ్ పని వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+      ].join('\n');
+    }
+
+    if (isPlumberService) {
+      const bookingId = trackingId || `PLUMB-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        'నమస్కారం! నాకు ప్లంబర్ సర్వీస్ కావాలి.',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🔧 *ప్లంబింగ్ పని వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+      ].join('\n');
+    }
+
+    if (isElectricianService) {
+      const bookingId = trackingId || `ELEC-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        'నమస్కారం! నాకు హౌస్ వైరింగ్ / ఎలక్ట్రీషియన్ సర్వీస్ కావాలి.',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `⚡ *ఎలక్ట్రికల్ పని వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+      ].join('\n');
+    }
+
+    if (isCarpenterService) {
+      const bookingId = trackingId || `CARP-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        'నమస్కారం, నాకు కార్పెంటర్ సర్వీస్ బుక్ చేసుకోవాలి.',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🪵 *వుడ్ వర్క్ వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+      ].join('\n');
+    }
+
+    if (isSofaRepairService) {
+      const bookingId = trackingId || `SOFA-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        'నమస్కారం, నాకు సోఫా రిపేర్ సర్వీస్ కావాలి.',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🛋️ *సోఫా / కుషన్ వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+      ].join('\n');
+    }
+
+    if (isCarMechanicService) {
+      const bookingId = trackingId || `CARMECH-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        'నమస్కారం, నాకు కార్ మెకానిక్ సర్వీస్ కావాలి.',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🚗 *కార్ మెకానిక్ పని వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+      ].join('\n');
+    }
+
+    if (isBikeRepairService) {
+      const bookingId = trackingId || `BIKE-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        'నమస్కారం, నాకు బైక్ సర్వీస్ బుక్ చేసుకోవాలి.',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🏍️ *బైక్ రిపేర్ వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+      ].join('\n');
+    }
+
+    if (isCarePetClinicService) {
+      const bookingId = trackingId || `PET-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🐾 *కొత్త పెట్ క్లినిక్ అపాయింట్మెంట్*',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *యజమాని:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🐶 *పెట్ వివరాలు:* ${form.pet_details}`,
+        `💉 *సర్వీస్:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.pet_time}`,
+        `📍 *అడ్రస్ / విజిట్:* ${form.delivery_address}`,
+        '----------------------------------',
+        'దయచేసి అపాయింట్మెంట్ కన్ఫర్మ్ చేయగలరు.',
+      ].join('\n');
+    }
+
+    if (isPackersMoversService) {
+      const bookingId = trackingId || `PACK-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🚚 *S Spot Packers & Movers బుకింగ్*',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `📍 *పికప్ (Pickup):* ${form.shop_name}`,
+        `🏁 *డ్రాప్ (Drop):* ${form.delivery_address}`,
+        `📦 *సామాగ్రి వివరాలు:* ${form.items_list}`,
+        `📅 *తేదీ & సమయం:* ${form.shift_date}`,
+        '----------------------------------',
+        'దయచేసి షిఫ్టింగ్ కొటేషన్ & కన్ఫర్మేషన్ ఇవ్వగలరు.',
+      ].join('\n');
+    }
+
+    if (isInsuranceService) {
+      const bookingId = trackingId || `INS-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🛡️ *కొత్త ఇన్సూరెన్స్ పాలసీ బుకింగ్*',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `📋 *ఇన్సూరెన్స్ వివరాలు:* ${form.items_list}`,
+        `📍 *అడ్రస్ / ఏరియా:* ${form.delivery_address}`,
+        '----------------------------------',
+        'నమస్కారం, నాకు ఇన్సూరెన్స్ కావాలి.',
+      ].join('\n');
+    }
+
+    if (isAutoBrandingService) {
+      const bookingId = trackingId || `AUTO-AD-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🛺 *కొత్త ఆటో యాడ్స్ / బ్రాండింగ్ బుకింగ్*',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `🏢 *వ్యాపారం పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🛺 *ఆటోల సంఖ్య:* ${form.auto_count}`,
+        `📍 *ప్రాంతం:* ${form.delivery_address}`,
+        `📝 *వివరాలు:* ${form.items_list}`,
+        '----------------------------------',
+        'దయచేసి క్యాంపెయిన్ వివరాలు కన్ఫర్మ్ చేయగలరు.',
+      ].join('\n');
+    }
+
+    if (isCctvCameraService) {
+      const bookingId = trackingId || `CCTV-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '📷 *కొత్త సీసీ కెమెరా సర్వీస్ బుకింగ్*',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🛠️ *సర్వీస్ వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+        'నమస్కారం, నేను సీసీ కెమెరా సర్వీస్ కోసం టెక్నీషియన్ను బుక్ చేస్తున్నాను.',
+      ].join('\n');
+    }
+
+    if (isSpecialFoodMenuService) {
+      const orderId = trackingId || `CAFE-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🍔 *మా ప్రత్యేక రుచులు - కొత్త ఫుడ్ ఆర్డర్*',
+        '----------------------------------',
+        `🆔 *ఆర్డర్ ఐడీ:* ${orderId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        ...(form.shop_name.trim() ? [`🏪 *కేఫ్ / షాప్:* ${form.shop_name}`] : []),
+        `🍕 *కావాల్సిన ఐటమ్స్:* ${form.items_list}`,
+        `📍 *డెలివరీ అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+        'నమస్కారం, దయచేసి నా ఆర్డర్ కన్ఫర్మ్ చేయగలరు.',
+      ].join('\n');
+    }
+
     if (isDryFruitService) {
       const lines = [
         'నమస్తే Sspart Courier! ప్రీమియం డ్రై ఫ్రూట్స్ ఆర్డర్ (Dry Fruits Order):',
@@ -691,6 +945,74 @@ export default function OrderModal({
       return;
     }
 
+    if (isWeldingTechnicianService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన వెల్డింగ్ పని వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isPlumberService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన ప్లంబింగ్ పని వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isElectricianService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన ఎలక్ట్రికల్ / వైరింగ్ పని వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isCarpenterService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన కార్పెంటర్ / వుడ్ వర్క్ వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isSofaRepairService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన సోఫా / కుషన్ రిపేర్ వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isCarMechanicService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన కార్ మెకానిక్ / ఇంజిన్ రిపేర్ వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isBikeRepairService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన బైక్ రిపేర్ / సర్వీసింగ్ వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isCarePetClinicService && (!form.pet_details.trim() || !form.pet_time.trim() || !form.items_list.trim())) {
+      setError('దయచేసి పెంపుడు జంతువు వివరాలు, చికిత్స రకం మరియు ప్రిఫర్డ్ టైమ్ నమోదు చేయండి.');
+      return;
+    }
+
+    if (
+      isPackersMoversService &&
+      (!form.shop_name.trim() || !form.items_list.trim() || !form.shift_date.trim())
+    ) {
+      setError('దయచేసి పికప్ లొకేషన్, సామాగ్రి వివరాలు మరియు షిఫ్టింగ్ తేదీ నమోదు చేయండి.');
+      return;
+    }
+
+    if (isInsuranceService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన ఇన్సూరెన్స్ రకం (బైక్, కారు, కమర్షియల్ లేదా హెల్త్) ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isAutoBrandingService && (!form.auto_count.trim() || !form.items_list.trim())) {
+      setError('దయచేసి కావాల్సిన ఆటోల సంఖ్య మరియు ప్రకటన వివరాలను నమోదు చేయండి.');
+      return;
+    }
+
+    if (isCctvCameraService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన సీసీ కెమెరా సర్వీస్ వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isSpecialFoodMenuService && !form.items_list.trim()) {
+      setError('దయచేసి Burger, Pizza లేదా Sandwich లో కావాల్సిన ఐటమ్స్ ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
     if (isDryFruitService && !effectiveDryFruitQuantity) {
       setError('దయచేసి కావాల్సిన పరిమాణం నమోదు చేయండి (Enter the quantity needed).');
       return;
@@ -698,6 +1020,11 @@ export default function OrderModal({
 
     if (isNonVegService && !form.nonveg_quantity.trim()) {
       setError('దయచేసి ఎంత పరిమాణం కావాలో నమోదు చేయండి (Enter quantity e.g., 500g, 1kg).');
+      return;
+    }
+
+    if (isHomeServiceGroup && !techTermsAccepted) {
+      setError('దయచేసి ముందుగా నిబంధనలకు అంగీకరిస్తున్నట్లు టిక్ (✓) పెట్టండి.');
       return;
     }
 
@@ -738,6 +1065,32 @@ export default function OrderModal({
             ? `Lady Beautician Home Visit (${form.time_slot})`
             : isMedicalAppointmentService
             ? `Medical Appointment / Home Care (${form.time_slot})`
+            : isWeldingTechnicianService
+            ? `Welding Technician Visit (${form.time_slot})`
+            : isPlumberService
+            ? `Plumber Technician Visit (${form.time_slot})`
+            : isElectricianService
+            ? `Electrician Home Visit (${form.time_slot})`
+            : isCarpenterService
+            ? `Carpenter Woodwork Visit (${form.time_slot})`
+            : isSofaRepairService
+            ? `Sofa Repair Technician Visit (${form.time_slot})`
+            : isCarMechanicService
+            ? `Car Mechanic Technician Visit (${form.time_slot})`
+            : isBikeRepairService
+            ? `Bike Mechanic Service Visit (${form.time_slot})`
+            : isCarePetClinicService
+            ? `Care Pet Clinic (${form.pet_time})`
+            : isPackersMoversService
+            ? form.shop_name
+            : isInsuranceService
+            ? 'Sspart Insurance Desk, Vanasthalipuram'
+            : isAutoBrandingService
+            ? `Auto Hood & Ads Branding (${form.auto_count})`
+            : isCctvCameraService
+            ? `CCTV Camera Technician (${form.time_slot})`
+            : isSpecialFoodMenuService
+            ? form.shop_name.trim() || 'Local Café / Fast Food Center'
             : isDryFruitService
             ? 'Premium Dry Fruits Hub, Vanasthalipuram'
             : form.shop_name,
@@ -771,6 +1124,32 @@ export default function OrderModal({
             ? 'Beauty Home Visit'
             : isMedicalAppointmentService
             ? 'Medical Appointment'
+            : isWeldingTechnicianService
+            ? 'Welding Technician'
+            : isPlumberService
+            ? 'Plumber Visit'
+            : isElectricianService
+            ? 'Electrician Visit'
+            : isCarpenterService
+            ? 'Carpenter Visit'
+            : isSofaRepairService
+            ? 'Sofa Repair Visit'
+            : isCarMechanicService
+            ? 'Car Mechanic Visit'
+            : isBikeRepairService
+            ? 'Bike Repair Visit'
+            : isCarePetClinicService
+            ? 'Pet Clinic Appointment'
+            : isPackersMoversService
+            ? 'Packers & Movers'
+            : isInsuranceService
+            ? 'Insurance Policy'
+            : isAutoBrandingService
+            ? 'Auto Branding Campaign'
+            : isCctvCameraService
+            ? 'CCTV Technician Visit'
+            : isSpecialFoodMenuService
+            ? 'Fast Food Parcel'
             : isDryFruitService
             ? effectiveDryFruitQuantity
             : isNonVegService
@@ -805,6 +1184,32 @@ export default function OrderModal({
             ? `Lady Beautician: ${form.items_list} · Slot: ${form.time_slot}`
             : isMedicalAppointmentService
             ? `Medical Appointment: ${form.items_list} · Slot: ${form.time_slot}`
+            : isWeldingTechnicianService
+            ? `Welding Service: ${form.items_list} · Slot: ${form.time_slot}`
+            : isPlumberService
+            ? `Plumber Service: ${form.items_list} · Slot: ${form.time_slot}`
+            : isElectricianService
+            ? `Electrician Service: ${form.items_list} · Slot: ${form.time_slot}`
+            : isCarpenterService
+            ? `Carpenter Service: ${form.items_list} · Slot: ${form.time_slot}`
+            : isSofaRepairService
+            ? `Sofa Repair: ${form.items_list} · Slot: ${form.time_slot}`
+            : isCarMechanicService
+            ? `Car Mechanic: ${form.items_list} · Slot: ${form.time_slot}`
+            : isBikeRepairService
+            ? `Bike Repair: ${form.items_list} · Slot: ${form.time_slot}`
+            : isCarePetClinicService
+            ? `Pet: ${form.pet_details} · ${form.items_list} · Time: ${form.pet_time}`
+            : isPackersMoversService
+            ? `Packers & Movers: ${form.items_list} · Date: ${form.shift_date}`
+            : isInsuranceService
+            ? `Insurance: ${form.items_list}`
+            : isAutoBrandingService
+            ? `Auto Ads (${form.auto_count}): ${form.items_list}`
+            : isCctvCameraService
+            ? `CCTV Service: ${form.items_list} · Slot: ${form.time_slot}`
+            : isSpecialFoodMenuService
+            ? `Special Cafe Order: ${form.items_list}`
             : isDryFruitService
             ? `${form.categoryLabel} · Quantity: ${effectiveDryFruitQuantity}`
             : isNonVegService
@@ -854,6 +1259,32 @@ export default function OrderModal({
         ? `Lady Beautician Home Visit (${form.time_slot})`
         : isMedicalAppointmentService
         ? `Medical Appointment (${form.time_slot})`
+        : isWeldingTechnicianService
+        ? `Welding Technician (${form.time_slot})`
+        : isPlumberService
+        ? `Plumber Technician (${form.time_slot})`
+        : isElectricianService
+        ? `Electrician Visit (${form.time_slot})`
+        : isCarpenterService
+        ? `Carpenter Visit (${form.time_slot})`
+        : isSofaRepairService
+        ? `Sofa Repair Visit (${form.time_slot})`
+        : isCarMechanicService
+        ? `Car Mechanic Visit (${form.time_slot})`
+        : isBikeRepairService
+        ? `Bike Repair Visit (${form.time_slot})`
+        : isCarePetClinicService
+        ? `Care Pet Clinic (${form.pet_time})`
+        : isPackersMoversService
+        ? form.shop_name
+        : isInsuranceService
+        ? 'Sspart Insurance Desk, Vanasthalipuram'
+        : isAutoBrandingService
+        ? `Auto Hood Branding (${form.auto_count})`
+        : isCctvCameraService
+        ? `CCTV Camera Technician (${form.time_slot})`
+        : isSpecialFoodMenuService
+        ? form.shop_name.trim() || 'Local Café / Fast Food Center'
         : isDryFruitService
         ? 'Premium Dry Fruits Hub, Vanasthalipuram'
         : form.shop_name,
@@ -884,6 +1315,32 @@ export default function OrderModal({
         ? `Lady Beautician: ${form.items_list}`
         : isMedicalAppointmentService
         ? `Medical Appointment: ${form.items_list}`
+        : isWeldingTechnicianService
+        ? `Welding Service: ${form.items_list}`
+        : isPlumberService
+        ? `Plumber Service: ${form.items_list}`
+        : isElectricianService
+        ? `Electrician Service: ${form.items_list}`
+        : isCarpenterService
+        ? `Carpenter Service: ${form.items_list}`
+        : isSofaRepairService
+        ? `Sofa Repair: ${form.items_list}`
+        : isCarMechanicService
+        ? `Car Mechanic: ${form.items_list}`
+        : isBikeRepairService
+        ? `Bike Repair: ${form.items_list}`
+        : isCarePetClinicService
+        ? `Pet: ${form.pet_details} · ${form.items_list}`
+        : isPackersMoversService
+        ? `Packers & Movers: ${form.items_list} · ${form.shift_date}`
+        : isInsuranceService
+        ? `Insurance: ${form.items_list}`
+        : isAutoBrandingService
+        ? `Auto Ads (${form.auto_count}): ${form.items_list}`
+        : isCctvCameraService
+        ? `CCTV Service: ${form.items_list}`
+        : isSpecialFoodMenuService
+        ? `Special Cafe Order: ${form.items_list}`
         : isDryFruitService
         ? `${form.categoryLabel} · ${effectiveDryFruitQuantity}`
         : isNonVegService
@@ -892,7 +1349,8 @@ export default function OrderModal({
       amount: serverFare !== null ? `₹${serverFare}` : '₹50+',
     });
 
-    const officeWaUrl = `${WA}?text=${encodeURIComponent(messageText)}`;
+    const targetWaBase = isCctvCameraService ? CCTV_WA : WA;
+    const officeWaUrl = `${targetWaBase}?text=${encodeURIComponent(messageText)}`;
 
     try {
       await navigator.clipboard.writeText(messageText);
@@ -985,6 +1443,32 @@ export default function OrderModal({
                 ? 'ప్రొఫెషనల్ డోర్‌స్టెప్ బ్యూటీ సర్వీస్ · Lady Beautician at Home'
                 : isMedicalAppointmentService
                 ? 'మెడికల్ అపాయింట్మెంట్ బుకింగ్ · Doctor, Nurse, Dentist & Lab'
+                : isWeldingTechnicianService
+                ? 'నిపుణులైన వెల్డింగ్ సర్వీస్ · Gates, Grills & Metal Fabrication'
+                : isPlumberService
+                ? 'తక్షణ ప్లంబింగ్ & పైప్ రిపేర్ సర్వీస్ · Taps, Leaks & Motor Work'
+                : isElectricianService
+                ? 'తక్షణ హౌస్ వైరింగ్ & ఎలక్ట్రికల్ సర్వీస్ · Wiring, Fans & MCB Repair'
+                : isCarpenterService
+                ? 'కార్పెంటర్ సర్వీసెస్ · Woodwork, Furniture & Repairs'
+                : isSofaRepairService
+                ? 'సోఫా రిపేర్ & కుషన్ సర్వీసెస్ · Upholstery & Cushion Work'
+                : isCarMechanicService
+                ? 'కార్ మెకానిక్ సర్వీసెస్ · Engine Checkup & Car Repairs'
+                : isBikeRepairService
+                ? 'బైక్ రిపేర్ సర్వీసెస్ · Engine Work, Servicing & Breakdown'
+                : isCarePetClinicService
+                ? '🐾 Care Pet Clinic · మీ పెంపుడు జంతువుల కోసం ఉత్తమ వైద్య సేవలు'
+                : isPackersMoversService
+                ? '🚚 S Spot Packers & Movers · ఇంటి మార్పు & ఆఫీస్ షిఫ్టింగ్ సురక్షితంగా'
+                : isInsuranceService
+                ? '🛡️ అన్ని రకాల ఇన్సూరెన్స్ సేవలు · Bike, Commercial Vehicle & Health'
+                : isAutoBrandingService
+                ? '🛺 ఆటో యాడ్స్ & టెంటు బ్రాండింగ్ · Auto Hood & Ads Branding'
+                : isCctvCameraService
+                ? '📷 సీసీ కెమెరా సర్వీస్ బుకింగ్ · CCTV Installation & Repair'
+                : isSpecialFoodMenuService
+                ? '🍔 మా ప్రత్యేక రుచులు · Tasty Burger, Delicious Pizza & Grilled Sandwich'
                 : isDryFruitService
                 ? 'ప్రీమియం డ్రై ఫ్రూట్స్ ఆర్డర్ · Dry Fruits Delivery'
                 : isNonVegService
@@ -1028,7 +1512,19 @@ export default function OrderModal({
                     isCarWashService ||
                     isAcService ||
                     isJcbService ||
-                    isMedicalAppointmentService
+                    isMedicalAppointmentService ||
+                    isWeldingTechnicianService ||
+                    isPlumberService ||
+                    isElectricianService ||
+                    isCarpenterService ||
+                    isSofaRepairService ||
+                    isCarMechanicService ||
+                    isBikeRepairService ||
+                    isCarePetClinicService ||
+                    isPackersMoversService ||
+                    isInsuranceService ||
+                    isAutoBrandingService ||
+                    isCctvCameraService
                       ? 'బుకింగ్ సిద్ధమైంది! (Booking Ready)'
                       : 'ఆర్డర్ నమోదైంది! (Order Ready)'}
                   </h3>
@@ -1162,6 +1658,10 @@ export default function OrderModal({
                 <label className="block text-xs font-semibold text-slate-700">
                   {isTuitionService
                     ? '1. విద్యార్థి పేరు & తరగతి (Student Name & Class) *'
+                    : isCarePetClinicService
+                    ? '1. యజమాని పేరు (Owner Name) *'
+                    : isAutoBrandingService
+                    ? '1. వ్యాపారం / కంపెనీ పేరు (Business Name) *'
                     : '1. కస్టమర్ పేరు (Customer Name) *'}
                   <input
                     required
@@ -1169,7 +1669,13 @@ export default function OrderModal({
                     value={form.customer_name}
                     onChange={update}
                     placeholder={
-                      isTuitionService ? 'ఉదా: రాహుల్ - 8వ తరగతి' : 'మీ పూర్తి పేరు'
+                      isTuitionService
+                        ? 'ఉదా: రాహుల్ - 8వ తరగతి'
+                        : isCarePetClinicService
+                        ? 'ఉదా: సురేష్'
+                        : isAutoBrandingService
+                        ? 'ఉదా: మీ షాప్ / కంపెనీ పేరు'
+                        : 'మీ పూర్తి పేరు'
                     }
                     data-testid="order-customer-name"
                     className={inputClass}
@@ -2236,6 +2742,991 @@ export default function OrderModal({
                     />
                   </label>
                 </>
+              ) : isWeldingTechnicianService ? (
+                <>
+                  <div className="rounded-xl border border-[#ffedd5] bg-[#fff7ed] p-3 text-xs text-[#9a3412]">
+                    <p className="font-bold text-[#7c2d12]">
+                      🔥 నిపుణులైన వెల్డింగ్ సర్వీస్ — గేట్లు, గ్రిల్స్, మెటల్ ఫ్యాబ్రికేషన్ &amp; ట్యాంక్ స్టాండ్స్
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన వెల్డింగ్ పని ఎంచుకోండి (Select Welding Service) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {WELDING_TECHNICIAN_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#c2410c] text-white'
+                                : 'border border-[#fed7aa] bg-white text-[#9a3412] hover:bg-[#fff7ed]'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="welding-technician-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. కావాల్సిన సమయం / స్లాట్ (Preferred Time Slot) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="welding-technician-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ఇంటి అడ్రస్ / ఏరియా (Home Address / Area) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isPlumberService ? (
+                <>
+                  <div className="rounded-xl border border-[#99f6e4] bg-[#f0fdfa] p-3 text-xs text-[#134e4a]">
+                    <p className="font-bold text-[#115e59]">
+                      🔧 తక్షణ ప్లంబింగ్ &amp; పైప్ రిపేర్ సర్వీస్ — ట్యాప్స్, పైప్ లీకేజీలు &amp; మోటార్ పనులు
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన ప్లంబింగ్ పని ఎంచుకోండి (Select Plumbing Service) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {PLUMBER_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#0f766e] text-white'
+                                : 'border border-[#99f6e4] bg-white text-[#134e4a] hover:bg-[#f0fdfa]'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="plumber-service-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. కావాల్సిన సమయం / స్లాట్ (Preferred Time Slot) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="plumber-service-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ఇంటి అడ్రస్ / ఏరియా (Home Address / Area) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isElectricianService ? (
+                <>
+                  <div className="rounded-xl border border-[#fef08a] bg-[#fefce8] p-3 text-xs text-[#713f12]">
+                    <p className="font-bold text-[#1e3a8a]">
+                      ⚡ తక్షణ హౌస్ వైరింగ్ &amp; ఎలక్ట్రికల్ సర్వీస్ — వైరింగ్, ఫ్యాన్లు, ఇన్వర్టర్ &amp; MCB రిపేర్లు
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన ఎలక్ట్రికల్ పని ఎంచుకోండి (Select Electrical Service) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {ELECTRICIAN_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#1e3a8a] text-white'
+                                : 'border border-[#fef08a] bg-white text-[#713f12] hover:bg-[#fefce8]'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="electrician-service-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. కావాల్సిన సమయం / స్లాట్ (Preferred Time Slot) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="electrician-service-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ఇంటి అడ్రస్ / ఏరియా (Home Address / Area) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isCarpenterService ? (
+                <>
+                  <div className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-800">
+                    <p className="font-bold text-stone-900">
+                      🪚 కార్పెంటర్ సర్వీసెస్ — వుడ్ వర్క్, ఫర్నిచర్ తయారీ &amp; రిపేర్ సేవలు
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన కార్పెంటర్ పని ఎంచుకోండి (Select Woodwork Service) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {CARPENTER_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-amber-800 text-white'
+                                : 'border border-stone-200 bg-white text-stone-800 hover:bg-stone-50'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="carpenter-service-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. కావాల్సిన సమయం / స్లాట్ (Preferred Time Slot) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="carpenter-service-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ఇంటి అడ్రస్ / ఏరియా (Home Address / Area) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isSofaRepairService ? (
+                <>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800">
+                    <p className="font-bold text-slate-900">
+                      🛋️ సోఫా రిపేర్ &amp; కుషన్ సర్వీసెస్ — అన్ని రకాల సోఫాలు &amp; కుషన్ వర్క్
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన సోఫా రిపేర్ పని ఎంచుకోండి (Select Sofa Service) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {SOFA_REPAIR_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-indigo-700 text-white'
+                                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="sofa-repair-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. కావాల్సిన సమయం / స్లాట్ (Preferred Time Slot) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="sofa-repair-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ఇంటి అడ్రస్ / ఏరియా (Home Address / Area) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isCarMechanicService ? (
+                <>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800">
+                    <p className="font-bold text-slate-900">
+                      🚗 కార్ మెకానిక్ సర్వీసెస్ — అన్ని రకాల కార్ రిపేర్లు &amp; ఇంజిన్ చెకింగ్
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన కార్ మెకానిక్ పని ఎంచుకోండి (Select Car Service) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {CAR_MECHANIC_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-blue-700 text-white'
+                                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="car-mechanic-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. కావాల్సిన సమయం / స్లాట్ (Preferred Time Slot) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="car-mechanic-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ఇంటి అడ్రస్ / కారు ఉన్న ప్రదేశం (Address / Location) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isBikeRepairService ? (
+                <>
+                  <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3 text-xs text-slate-800">
+                    <p className="font-bold text-slate-900">
+                      🏍️ బైక్ రిపేర్ సర్వీసెస్ — అన్ని రకాల బైక్ ఇంజిన్ వర్క్, సర్వీసింగ్ &amp; బ్రేక్ డౌన్
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన బైక్ రిపేర్ పని ఎంచుకోండి (Select Bike Service) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {BIKE_REPAIR_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#ea580c] text-white'
+                                : 'border border-slate-200 bg-white text-slate-800 hover:bg-orange-50'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="bike-repair-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. కావాల్సిన సమయం / స్లాట్ (Preferred Time Slot) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="bike-repair-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ఇంటి అడ్రస్ / బైక్ ఉన్న ప్రదేశం (Address / Location) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isCarePetClinicService ? (
+                <>
+                  <div className="rounded-xl border border-[#b2ebf2] bg-[#e0f7fa]/60 p-3 text-xs text-[#00695c]">
+                    <p className="font-bold text-[#00838f]">
+                      🐾 Care Pet Clinic — టీకాలు · డీవార్మింగ్ · సర్జరీ · గ్రూమింగ్
+                    </p>
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    3. పెంపుడు జంతువు రకం &amp; పేరు (Pet Type &amp; Name) *
+                    <input
+                      required
+                      name="pet_details"
+                      value={form.pet_details}
+                      onChange={update}
+                      placeholder="ఉదా: కుక్క (డాగీ) / పిల్లి"
+                      data-testid="pet-clinic-details-input"
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. సమస్య / చికిత్స (Problem / Service Type) *
+                    <select
+                      required
+                      name="items_list"
+                      value={
+                        CARE_PET_CLINIC_SERVICES.includes(
+                          form.items_list as (typeof CARE_PET_CLINIC_SERVICES)[number]
+                        )
+                          ? form.items_list
+                          : CARE_PET_CLINIC_SERVICES[0]
+                      }
+                      onChange={update}
+                      data-testid="pet-clinic-service-select"
+                      className={inputClass}
+                    >
+                      {CARE_PET_CLINIC_SERVICES.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ప్రిఫర్డ్ టైమ్ (Preferred Time) *
+                    <input
+                      required
+                      name="pet_time"
+                      value={form.pet_time}
+                      onChange={update}
+                      placeholder="ఉదా: రేపు సాయంత్రం 5 గంటలకు"
+                      data-testid="pet-clinic-time-input"
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    6. అడ్రస్ / విజిట్ వివరాలు (Clinic Visit / Home Address) *
+                    <input
+                      required
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఉదా: క్లినిక్ విజిట్ లేదా ఇంటి అడ్రస్ (వనస్థలిపురం)"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isPackersMoversService ? (
+                <>
+                  <div className="rounded-xl border border-[#ffe0b2] bg-[#fff3e0]/70 p-3 text-xs text-[#bf360c]">
+                    <p className="font-bold text-[#e65100]">
+                      🚚 S Spot Packers &amp; Movers — హౌస్ షిఫ్టింగ్ · ఫర్నిచర్ మూవింగ్ · సురక్షిత ప్యాకింగ్
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      షిఫ్టింగ్ రకం (Quick Select Shifting Package):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PACKERS_MOVERS_TYPES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#e65100] text-white'
+                                : 'border border-[#ffe0b2] bg-white text-slate-800 hover:bg-[#fff3e0]'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      3. ఎక్కడి నుండి (Pickup Location) *
+                      <input
+                        required
+                        name="shop_name"
+                        value={form.shop_name}
+                        onChange={update}
+                        placeholder="ఉదా: దిల్‌సుఖ్‌నగర్, హైదరాబాద్"
+                        data-testid="packers-pickup-location"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      4. ఎక్కడికి (Drop Location) *
+                      <input
+                        required
+                        name="delivery_address"
+                        value={form.delivery_address}
+                        onChange={update}
+                        placeholder="ఉదా: గచ్చిబౌలి, హైదరాబాద్"
+                        data-testid="order-delivery-address"
+                        className={inputClass}
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. షిఫ్ట్ చేయాల్సిన సామాగ్రి వివరాలు (Items / BHK Details) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="packers-items-input"
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    6. కావాల్సిన తేదీ &amp; సమయం (Preferred Date &amp; Time) *
+                    <input
+                      required
+                      name="shift_date"
+                      value={form.shift_date}
+                      onChange={update}
+                      placeholder="ఉదా: ఈ నెల 28 న ఉదయం"
+                      data-testid="packers-shift-date"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isInsuranceService ? (
+                <>
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-xs text-slate-800">
+                    <p className="font-bold text-[#0056b3]">
+                      🛡️ అన్ని రకాల ఇన్సూరెన్స్ సేవలు — బైక్, కారు, కమర్షియల్ వాహనాలు &amp; హెల్త్
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన ఇన్సూరెన్స్ రకం ఎంచుకోండి (Select Insurance Type) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {INSURANCE_SERVICE_TYPES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#0056b3] text-white'
+                                : 'border border-blue-200 bg-white text-slate-800 hover:bg-blue-50'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="insurance-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. అడ్రస్ / ఏరియా (Address / Area) *
+                    <input
+                      required
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, వనస్థలిపురం / హైదరాబాద్"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isAutoBrandingService ? (
+                <>
+                  <div className="rounded-xl border border-[#ffe082] bg-[#fff8e1] p-3 text-xs text-[#9a3412]">
+                    <p className="font-bold text-[#d35400]">
+                      🛺 ఆటో యాడ్స్ &amp; టెంటు బ్రాండింగ్ — హై మొబైల్ పబ్లిసిటీ · లోకల్ ఏరియా రీచ్
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      క్యాంపెయిన్ ప్యాకేజీ (Quick Select Campaign):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {AUTO_BRANDING_PACKAGES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-2.5 py-1.5 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#d35400] text-white'
+                                : 'border border-[#ffe082] bg-white text-slate-800 hover:bg-[#fff8e1]'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన ఆటోల సంఖ్య (Count) *
+                      <input
+                        required
+                        name="auto_count"
+                        value={form.auto_count}
+                        onChange={update}
+                        placeholder="ఉదా: 10 ఆటోలు (1 Month)"
+                        data-testid="auto-branding-count-input"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      4. ప్రాంతం / ఏరియా (Location) *
+                      <input
+                        required
+                        name="delivery_address"
+                        value={form.delivery_address}
+                        onChange={update}
+                        placeholder="ఉదా: ఎల్బీనగర్, Dilsukhnagar"
+                        data-testid="order-delivery-address"
+                        className={inputClass}
+                      />
+                    </label>
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ప్రకటన వివరాలు / ప్రత్యేక సూచనలు (Ad Design Details) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="auto-branding-items-input"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isCctvCameraService ? (
+                <>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs text-slate-800">
+                    <p className="font-bold text-[#141e26]">
+                      📷 సీసీ కెమెరా సర్వీస్ బుకింగ్ — ఇన్స్టాలేషన్, కేబుల్ రిపేర్ &amp; DVR/NVR మొబైల్ వ్యూ
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన సీసీ కెమెరా సర్వీస్ ఎంచుకోండి (Select CCTV Service) *
+                    </span>
+                    <div className="flex flex-col gap-1.5">
+                      {CCTV_SERVICE_TYPES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#141e26] text-white'
+                                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="cctv-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. టెక్నీషియన్ రావాల్సిన సమయం (Preferred Visit Time) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="cctv-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. పూర్తి అడ్రస్ (Site / Home Address) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isSpecialFoodMenuService ? (
+                <>
+                  <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3 text-xs text-orange-950">
+                    <p className="font-bold text-[#c2410c]">
+                      🍔 మా ప్రత్యేక రుచులు — వేడి వేడి Tasty Burger, Delicious Pizza &amp; Grilled Sandwich తక్షణ డెలివరీ
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన ఫుడ్ ఐటమ్స్ ఎంచుకోండి (Tap to Select or Edit Below) *
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SPECIAL_FOOD_MENU_ITEMS.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item.name);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item.name)}
+                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#25D366] text-white'
+                                : 'border border-orange-200 bg-white text-slate-800 hover:bg-orange-50'
+                            }`}
+                          >
+                            {active ? `✔ ${item.name}` : item.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="special-food-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. నచ్చిన కేఫ్ / బేకరీ పేరు (Preferred Café/Bakery — Optional)
+                    <input
+                      name="shop_name"
+                      value={form.shop_name}
+                      onChange={update}
+                      placeholder={activeCategoryObj.shopPlaceholder}
+                      data-testid="order-shop-name"
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. డెలివరీ అడ్రస్ (Delivery Address / Landmark) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
               ) : isDryFruitService ? (
                 <>
                   <div className="space-y-2">
@@ -2400,6 +3891,40 @@ export default function OrderModal({
                 </>
               )}
 
+              {isHomeServiceGroup && (
+                <div className="rounded-[14px] border-[1.5px] border-[#f26522] bg-white p-3.5">
+                  <label className="flex cursor-pointer items-start gap-2.5 text-left text-xs leading-relaxed text-[#1e293b]">
+                    <input
+                      type="checkbox"
+                      checked={techTermsAccepted}
+                      onChange={(e) => {
+                        setTechTermsAccepted(e.target.checked);
+                        if (e.target.checked) setError('');
+                      }}
+                      data-testid="modal-technician-terms-checkbox"
+                      className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-[#f26522]"
+                    />
+                    <span>
+                      <strong className="font-bold text-slate-900">Sspart Courier</strong> కేవలం
+                      టెక్నీషియన్ను కనెక్ట్ చేసే ప్లాట్ఫారమ్ మాత్రమేనని, పని మరియు డబ్బు లావాదేవీలకు
+                      నేరుగా టెక్నీషియన్తోనే మాట్లాడుకుంటానని అంగీకరిస్తున్నాను.
+                      <br />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setShowTechTermsModal(true);
+                        }}
+                        data-testid="modal-open-customer-terms"
+                        className="mt-0.5 inline-block font-bold text-[#f26522] underline hover:text-[#d95314] cursor-pointer"
+                      >
+                        👉 పూర్తి నిబంధనలు ఇక్కడ చదవండి
+                      </button>
+                    </span>
+                  </label>
+                </div>
+              )}
+
               {error && (
                 <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
                   {error}
@@ -2410,7 +3935,11 @@ export default function OrderModal({
                 type="submit"
                 disabled={submitting}
                 data-testid="order-whatsapp-submit"
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#25d366] to-[#128c7e] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition-transform duration-150 hover:-translate-y-0.5 disabled:opacity-60 cursor-pointer"
+                className={`mt-2 flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-bold transition-transform duration-150 disabled:opacity-60 ${
+                  isHomeServiceGroup && !techTermsAccepted
+                    ? 'bg-slate-300 text-slate-600 cursor-not-allowed'
+                    : 'bg-gradient-to-br from-[#25d366] to-[#128c7e] text-white shadow-lg shadow-emerald-500/30 hover:-translate-y-0.5 cursor-pointer'
+                }`}
               >
                 <MessageCircle size={18} className="shrink-0" />
                 <span>
@@ -2434,6 +3963,32 @@ export default function OrderModal({
                     ? '📲 Book Now via WhatsApp'
                     : isMedicalAppointmentService
                     ? '🩺 బుక్ నౌ (Book Medical Appointment)'
+                    : isWeldingTechnicianService
+                    ? '📲 WhatsApp లో బుక్ చేయండి'
+                    : isPlumberService
+                    ? '📲 WhatsApp లో బుక్ చేయండి'
+                    : isElectricianService
+                    ? '📲 WhatsApp లో బుక్ చేయండి'
+                    : isCarpenterService
+                    ? '📱 WhatsApp లో బుక్ చేసుకోండి'
+                    : isSofaRepairService
+                    ? '📱 WhatsApp లో బుక్ చేసుకోండి'
+                    : isCarMechanicService
+                    ? '📱 WhatsApp లో బుక్ చేసుకోండి'
+                    : isBikeRepairService
+                    ? '📱 WhatsApp లో బుక్ చేసుకోండి'
+                    : isCarePetClinicService
+                    ? '📲 Book Now (వాట్సాప్లో అపాయింట్మెంట్)'
+                    : isPackersMoversService
+                    ? '📲 Book Now (వాట్సాప్లో బుక్ చేయండి)'
+                    : isInsuranceService
+                    ? 'వాట్సాప్‌లో మెసేజ్ చేయండి'
+                    : isAutoBrandingService
+                    ? '📲 Book Now (వాట్సాప్లో బుక్ చేయండి)'
+                    : isCctvCameraService
+                    ? '✅ సీసీ కెమెరా టెక్నీషియన్ను బుక్ చేయండి (WhatsApp)'
+                    : isSpecialFoodMenuService
+                    ? '🍔 WhatsApp లో ఆర్డర్ చేయండి'
                     : isSalonService
                     ? 'WhatsApp ద్వారా బుక్ చేయండి (Book via WhatsApp)'
                     : 'WhatsApp ద్వారా ఆర్డర్ పంపండి (Order via WhatsApp)'}
@@ -2443,6 +3998,28 @@ export default function OrderModal({
           )}
         </div>
       </div>
+
+      {isCctvCameraService ? (
+        <CctvTermsPopupModal
+          open={showTechTermsModal}
+          onClose={() => setShowTechTermsModal(false)}
+          onAgree={() => {
+            setTechTermsAccepted(true);
+            setError('');
+            setShowTechTermsModal(false);
+          }}
+        />
+      ) : (
+        <CustomerTermsPopupModal
+          open={showTechTermsModal}
+          onClose={() => setShowTechTermsModal(false)}
+          onAgree={() => {
+            setTechTermsAccepted(true);
+            setError('');
+            setShowTechTermsModal(false);
+          }}
+        />
+      )}
     </div>
   );
 }
