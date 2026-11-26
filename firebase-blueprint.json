@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "TechnicianRating": {
+      "title": "TechnicianRating",
+      "description": "Direct customer star rating (1-5) and optional Telugu/English review for a Sspart Courier technician without requiring login.",
+      "type": "object",
+      "properties": {
+        "customerName": {
+          "type": "string",
+          "description": "Name entered by the customer submitting the rating.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "technician": {
+          "type": "string",
+          "description": "Technician name or service category (e.g., General Technician, AC Service, CCTV).",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5."
+        },
+        "review": {
+          "type": "string",
+          "description": "Customer review text describing the service experience (optional).",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether the review is publicly visible on the site."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded when the rating was submitted."
+        }
+      },
+      "required": [
+        "customerName",
+        "technician",
+        "rating",
+        "review",
+        "isPublic",
+        "timestamp"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administrative user marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/ratings/{ratingId}": {
+      "schema": {
+        "$ref": "#/entities/TechnicianRating"
+      },
+      "description": "Publicly readable customer ratings and reviews submitted directly without login."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Read-only admin membership markers keyed by Auth UID."
+    }
+  }
+}

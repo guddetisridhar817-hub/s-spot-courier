@@ -23,6 +23,7 @@ import {Footer, Nav, Reveal, WhatsAppButton} from '@/src/components/Chrome';
 import ApplianceRepairCard from '@/src/components/ApplianceRepairCard';
 import AutoBrandingCard from '@/src/components/AutoBrandingCard';
 import BikeRepairCard from '@/src/components/BikeRepairCard';
+import CabAttachmentCard from '@/src/components/CabAttachmentCard';
 import CarePetClinicCard from '@/src/components/CarePetClinicCard';
 import CarMechanicCard from '@/src/components/CarMechanicCard';
 import CarpenterServiceCard from '@/src/components/CarpenterServiceCard';
@@ -35,13 +36,16 @@ import type {MapCoords} from '@/src/components/LocationPinModal';
 import MedicalAppointmentCard from '@/src/components/MedicalAppointmentCard';
 import ModatiMuddaCard from '@/src/components/ModatiMuddaCard';
 import OrderModal from '@/src/components/OrderModal';
+import OwnerToOwnerCarCard from '@/src/components/OwnerToOwnerCarCard';
 import PackersMoversCard from '@/src/components/PackersMoversCard';
 import PlumberServiceCard from '@/src/components/PlumberServiceCard';
 import RideGoTopCard from '@/src/components/RideGoTopCard';
 import SofaRepairCard from '@/src/components/SofaRepairCard';
 import SpecialFoodMenuCard from '@/src/components/SpecialFoodMenuCard';
 import TechnicianAgreementBox from '@/src/components/TechnicianAgreementBox';
+import TechnicianRatingCard from '@/src/components/TechnicianRatingCard';
 import TelanganaSnacksCard from '@/src/components/TelanganaSnacksCard';
+import TempCarDriverCard from '@/src/components/TempCarDriverCard';
 import WeldingTechnicianCard from '@/src/components/WeldingTechnicianCard';
 import {
   API,
@@ -113,6 +117,9 @@ const SPOTLIGHT_SERVICE_IDS = new Set([
   'insurance-services',
   'auto-hood-branding',
   'cctv-camera-service',
+  'temp-car-driver',
+  'cab-attachment-service',
+  'owner-to-owner-car',
   'special-food-menu',
 ]);
 
@@ -430,7 +437,7 @@ export default function Home() {
                   data-testid="service-section-filters"
                 >
                   {[
-                    {id: 'all', label: 'అన్నీ (All 48)'},
+                    {id: 'all', label: 'అన్నీ (All 51)'},
                     {id: 'daily-food', label: 'ఫుడ్ & సరుకులు'},
                     {id: 'dry-fruits', label: 'డ్రై ఫ్రూట్స్'},
                     {id: 'non-veg', label: 'నాన్వెజ్'},
@@ -713,6 +720,30 @@ export default function Home() {
                             const target =
                               expressServices.find((s) => s.id === 'cctv-camera-service') || null;
                             setPreselectedModalItems(selectedServices);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <TempCarDriverCard
+                          onBookOrder={(selectedServices) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'temp-car-driver') || null;
+                            setPreselectedModalItems(selectedServices);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <CabAttachmentCard
+                          onBookOrder={(selectedVehicle) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'cab-attachment-service') || null;
+                            setPreselectedModalItems(selectedVehicle);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <OwnerToOwnerCarCard
+                          onBookOrder={(selectedDeal) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'owner-to-owner-car') || null;
+                            setPreselectedModalItems(selectedDeal);
                             setSelectedCategory(target);
                           }}
                         />
@@ -1525,6 +1556,17 @@ export default function Home() {
               </div>
             </div>
           </Reveal>
+        </section>
+
+        {/* Customer Technician Rating & Reviews Section */}
+        <section
+          id="ratings"
+          aria-label="Technician Ratings"
+          className="border-t border-slate-200 bg-[#F8FAFC] py-12 px-4 sm:px-6"
+        >
+          <div className="mx-auto max-w-6xl">
+            <TechnicianRatingCard />
+          </div>
         </section>
 
         {/* Highlighted Terms & Conditions Box above Footer */}

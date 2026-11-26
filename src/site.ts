@@ -58,6 +58,33 @@ export const CCTV_SERVICE_TYPES = [
   '🏠 హోమ్ / షాప్ / అపార్ట్‌మెంట్ సర్వీస్ (Home & Shop AMC)',
 ] as const;
 
+export const TEMP_CAR_DRIVER_IMAGE =
+  '/src/assets/images/service_temp_car_driver_1795682409039.jpg';
+
+export const TEMP_CAR_DRIVER_SERVICES = [
+  '🚗 లోకల్ గంటలవారీ కార్ డ్రైవర్ (Local Hourly Driver)',
+  '🛣️ పూర్తి రోజు కార్ డ్రైవర్ (Full Day Driver · 8–12 Hrs)',
+  '🌄 అవుట్‌స్టేషన్ కార్ డ్రైవర్ (Outstation Trip Driver)',
+] as const;
+
+export const CAB_ATTACHMENT_IMAGE =
+  '/src/assets/images/service_cab_attachment_1795689026223.jpg';
+
+export const CAB_ATTACHMENT_VEHICLES = [
+  '🚕 సెడాన్ క్యాబ్ (Sedan · Dzire / Etios / Xcent)',
+  '🚙 SUV / MPV క్యాబ్ (Innova / Ertiga / Marazzo)',
+  '⚡ ఎలక్ట్రిక్ క్యాబ్ (EV Cab · Tigor EV / Xpres-T)',
+] as const;
+
+export const OWNER_TO_OWNER_CAR_IMAGE =
+  '/src/assets/images/service_owner_to_owner_car_1795696015652.jpg';
+
+export const OWNER_TO_OWNER_CAR_DEALS = [
+  '🚗 నా కారు అమ్మాలనుకుంటున్నాను (Sell My Car Direct)',
+  '🤝 నేరుగా యజమాని నుండి కారు కొనాలి (Buy Car Direct)',
+  '📄 RC ట్రాన్స్‌ఫర్ & ఇన్‌స్పెక్షన్ సహాయం (RC Transfer & Check)',
+] as const;
+
 export const SPECIAL_FOOD_MENU_ITEMS = [
   {
     id: 'burger',
@@ -313,7 +340,7 @@ export const serviceGroups: ServiceGroupMeta[] = [
     titleTe: 'హోమ్ సర్వీసులు',
     titleEn: 'Home Grooming & Services',
     subtitle:
-      'మీ ఇంటి వద్దకే అనుభవజ్ఞులైన డాక్టర్, హోమ్ కేర్ నర్స్, డెంటిస్ట్ & ల్యాబ్ టెస్ట్, ఫిజియోథెరపీ, Care Pet Clinic (పెట్ క్లినిక్), అన్ని రకాల ఇన్సూరెన్స్ సేవలు (బైక్, కమర్షియల్, హెల్త్), ఆటో యాడ్స్ & టెంటు బ్రాండింగ్, సీసీ కెమెరా సర్వీస్ & ఇన్స్టాలేషన్, హోమ్ ట్యూషన్ టీచర్, లేడీ బ్యూటిషన్, వెల్డింగ్ టెక్నీషియన్, ప్లంబర్, ఎలక్ట్రీషియన్, కార్పెంటర్, సోఫా రిపేర్, కార్ మెకానిక్, బైక్ రిపేర్, ఫ్రిడ్జ్/వాషింగ్ మెషిన్/RO రిపేర్, కార్ వాషింగ్, ఏసీ సర్వీస్ & రిపేర్, JCB, హెయిర్ సెలూన్, డ్రై క్లీనింగ్ సేవలు.',
+      'మీ ఇంటి వద్దకే అనుభవజ్ఞులైన డాక్టర్, హోమ్ కేర్ నర్స్, డెంటిస్ట్ & ల్యాబ్ టెస్ట్, ఫిజియోథెరపీ, Care Pet Clinic (పెట్ క్లినిక్), అన్ని రకాల ఇన్సూరెన్స్ సేవలు (బైక్, కమర్షియల్, హెల్త్), ఆటో యాడ్స్ & టెంటు బ్రాండింగ్, సీసీ కెమెరా సర్వీస్ & ఇన్స్టాలేషన్, టెంపరరీ కార్ డ్రైవర్, ఐటీ క్యాబ్ అటాచ్మెంట్, ఓనర్ టు ఓనర్ కార్ డీల్స్, హోమ్ ట్యూషన్ టీచర్, లేడీ బ్యూటిషన్, వెల్డింగ్ టెక్నీషియన్, ప్లంబర్, ఎలక్ట్రీషియన్, కార్పెంటర్, సోఫా రిపేర్, కార్ మెకానిక్, బైక్ రిపేర్, ఫ్రిడ్జ్/వాషింగ్ మెషిన్/RO రిపేర్, కార్ వాషింగ్, ఏసీ సర్వీస్ & రిపేర్, JCB, హెయిర్ సెలూన్, డ్రై క్లీనింగ్ సేవలు.',
   },
 ];
 
@@ -859,6 +886,48 @@ export const expressServices: ExpressServiceCategory[] = [
     image: CCTV_CAMERA_IMAGE,
     shopPlaceholder: 'ఉదా: ఈరోజు సాయంత్రం 5:00 PM / రేపు ఉదయం 10:00 AM',
     itemsPlaceholder: 'ఉదా: 4 HD కెమెరాల కొత్త ఇన్స్టాలేషన్ లేదా DVR మొబైల్ వ్యూ సమస్య',
+  },
+  {
+    id: 'temp-car-driver',
+    group: 'home-services',
+    no: '49',
+    titleTe: 'టెంపరరీ కార్ డ్రైవర్ సర్వీస్ ఇవ్వబడును',
+    titleEn: 'Temporary Car Driver Service',
+    modalLabel: '🚘 టెంపరరీ కార్ డ్రైవర్ సర్వీస్ (Temporary Car Driver)',
+    packInfo: 'లోకల్ గంటలవారీ · పూర్తి రోజు · అవుట్‌స్టేషన్ ట్రిప్పులు',
+    description:
+      'లోకల్ మరియు అవుట్స్టేషన్ ప్రయాణాలకు అనుభవజ్ఞులైన, నమ్మకమైన కార్ డ్రైవర్లు గంటలవారీగా లేదా రోజువారీగా అందుబాటులో కలరు.',
+    image: TEMP_CAR_DRIVER_IMAGE,
+    shopPlaceholder: 'ఉదా: ఈరోజు ఉదయం 8:00 AM / 6 గంటలు (హైదరాబాద్ / అవుట్‌స్టేషన్)',
+    itemsPlaceholder: 'ఉదా: లోకల్ 8 గంటల డ్రైవింగ్ లేదా శ్రీశైలం / తిరుపతి అవుట్‌స్టేషన్ ట్రిప్',
+  },
+  {
+    id: 'cab-attachment-service',
+    group: 'home-services',
+    no: '50',
+    titleTe: 'క్యాబ్ అటాచ్మెంట్ సర్వీస్',
+    titleEn: 'IT Company Cab Attachment',
+    modalLabel: '🚕 క్యాబ్ అటాచ్మెంట్ సర్వీస్ (IT Company Cab Attachment)',
+    packInfo: 'సెడాన్ · SUV / MPV · EV క్యాబ్స్ · స్థిరమైన నెలవారీ ఆదాయం',
+    description:
+      'మీ క్యాబ్, SUV, లేదా సెడాన్ను ఐటీ కంపెనీలతో కలిసి పనిచేసి స్థిరమైన ఆదాయం పొందండి. వృత్తిపరమైన సేవలు మా హామీ.',
+    image: CAB_ATTACHMENT_IMAGE,
+    shopPlaceholder: 'ఉదా: Dzire / Ertiga / Innova (Yellow Board)',
+    itemsPlaceholder: 'ఉదా: 2023 Maruti Dzire Yellow Board క్యాబ్ — హైటెక్ సిటీ / గచ్చిబౌలి IT షిఫ్ట్ అటాచ్మెంట్',
+  },
+  {
+    id: 'owner-to-owner-car',
+    group: 'home-services',
+    no: '51',
+    titleTe: 'ఓనర్ టు ఓనర్ కార్ అమ్మాలన్నా కొనాలన్నా మమ్మల్ని సంప్రదించండి!',
+    titleEn: 'Owner to Owner Car Deals',
+    modalLabel: '🤝 ఓనర్ టు ఓనర్ కార్ సర్వీస్ (Owner to Owner Car)',
+    packInfo: '100% పారదర్శకమైన డీల్స్ · నేరుగా యజమానితో ఒప్పందం · మధ్యవర్తులు లేరు',
+    description:
+      '100% పారదర్శకమైన డీల్స్. నేరుగా యజమానితోనే ఒప్పందం. మధ్యవర్తులు లేరు.',
+    image: OWNER_TO_OWNER_CAR_IMAGE,
+    shopPlaceholder: 'ఉదా: Car Buy / Sell (Swift / Creta / Brezza)',
+    itemsPlaceholder: 'ఉదా: 2021 Hyundai Creta SX అమ్మకానికి లేదా 6–8 లక్షలలో ఫ్యామిలీ కారు కావాలి',
   },
 
   // Section 5 / Dedicated Grid: Premium Dry Fruits Delivery (2x2 Grid)

@@ -7,6 +7,7 @@ import {
   APPLIANCE_REPAIR_SERVICES,
   AUTO_BRANDING_PACKAGES,
   BIKE_REPAIR_SERVICES,
+  CAB_ATTACHMENT_VEHICLES,
   CARE_PET_CLINIC_SERVICES,
   CARPENTER_SERVICES,
   CAR_MECHANIC_SERVICES,
@@ -17,11 +18,13 @@ import {
   LADY_BEAUTICIAN_SERVICES,
   MEDICAL_SERVICE_OPTIONS,
   MODATI_MUDDA_MENU,
+  OWNER_TO_OWNER_CAR_DEALS,
   PACKERS_MOVERS_TYPES,
   PLUMBER_SERVICES,
   SOFA_REPAIR_SERVICES,
   SPECIAL_FOOD_MENU_ITEMS,
   TELANGANA_SNACKS_ITEMS,
+  TEMP_CAR_DRIVER_SERVICES,
   WA,
   WELDING_TECHNICIAN_SERVICES,
   WHATSAPP_GROUP_URL,
@@ -351,6 +354,9 @@ export default function OrderModal({
   const isInsuranceService = activeCategoryObj.id === 'insurance-services';
   const isAutoBrandingService = activeCategoryObj.id === 'auto-hood-branding';
   const isCctvCameraService = activeCategoryObj.id === 'cctv-camera-service';
+  const isTempCarDriverService = activeCategoryObj.id === 'temp-car-driver';
+  const isCabAttachmentService = activeCategoryObj.id === 'cab-attachment-service';
+  const isOwnerToOwnerCarService = activeCategoryObj.id === 'owner-to-owner-car';
   const isSpecialFoodMenuService = activeCategoryObj.id === 'special-food-menu';
   const isHomeServiceGroup = activeCategoryObj.group === 'home-services';
   const isDryFruitService = activeCategoryObj.group === 'dry-fruits';
@@ -824,6 +830,54 @@ export default function OrderModal({
       ].join('\n');
     }
 
+    if (isTempCarDriverService) {
+      const bookingId = trackingId || `DRV-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🚘 *టెంపరరీ కార్ డ్రైవర్ సర్వీస్ బుకింగ్*',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🚗 *ట్రిప్ / డ్రైవర్ వివరాలు:* ${form.items_list}`,
+        `⏰ *సమయం:* ${form.time_slot}`,
+        `📍 *పికప్ అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+        'నమస్కారం, నాకు టెంపరరీ కార్ డ్రైవర్ సర్వీస్ కావాలి. వివరాలు తెలపగలరు.',
+      ].join('\n');
+    }
+
+    if (isCabAttachmentService) {
+      const bookingId = trackingId || `CAB-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🚕 *ఐటీ కంపెనీ క్యాబ్ అటాచ్మెంట్ రిక్వెస్ట్*',
+        '----------------------------------',
+        `🆔 *రిక్వెస్ట్ ఐడీ:* ${bookingId}`,
+        `👤 *యజమాని / డ్రైవర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🚘 *కారు / వాహన వివరాలు:* ${form.items_list}`,
+        `⏰ *మాట్లాడేందుకు అనుకూల సమయం:* ${form.time_slot}`,
+        `📍 *లొకేషన్ / ఏరియా:* ${form.delivery_address}`,
+        '----------------------------------',
+        'నమస్కారం, నేను నా కారును ఐటీ కంపెనీలో అటాచ్ చేయాలనుకుంటున్నాను. వివరాలు తెలపగలరు.',
+      ].join('\n');
+    }
+
+    if (isOwnerToOwnerCarService) {
+      const bookingId = trackingId || `O2O-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🤝 *ఓనర్ టు ఓనర్ కార్ డీల్ రిక్వెస్ట్*',
+        '----------------------------------',
+        `🆔 *రిక్వెస్ట్ ఐడీ:* ${bookingId}`,
+        `👤 *పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🚗 *డీల్ & కారు వివరాలు:* ${form.items_list}`,
+        `⏰ *మాట్లాడేందుకు అనుకూల సమయం:* ${form.time_slot}`,
+        `📍 *లొకేషన్ / ఏరియా:* ${form.delivery_address}`,
+        '----------------------------------',
+        'నమస్కారం, నేను ఓనర్ టు ఓనర్ కార్ డీల్ గురించి మాట్లాడాలనుకుంటున్నాను.',
+      ].join('\n');
+    }
+
     if (isSpecialFoodMenuService) {
       const orderId = trackingId || `CAFE-${Math.floor(1000 + Math.random() * 9000)}`;
       return [
@@ -1008,6 +1062,21 @@ export default function OrderModal({
       return;
     }
 
+    if (isTempCarDriverService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన కార్ డ్రైవర్ ట్రిప్ రకం లేదా వివరాలను ఎంచుకోండి లేదా రాయండి.');
+      return;
+    }
+
+    if (isCabAttachmentService && !form.items_list.trim()) {
+      setError('దయచేసి మీ క్యాబ్ / SUV / సెడాన్ వాహన రకం మరియు మోడల్ వివరాలను నమోదు చేయండి.');
+      return;
+    }
+
+    if (isOwnerToOwnerCarService && !form.items_list.trim()) {
+      setError('దయచేసి కారు కొనాలా లేదా అమ్మాలా మరియు మోడల్ వివరాలను నమోదు చేయండి.');
+      return;
+    }
+
     if (isSpecialFoodMenuService && !form.items_list.trim()) {
       setError('దయచేసి Burger, Pizza లేదా Sandwich లో కావాల్సిన ఐటమ్స్ ఎంచుకోండి లేదా రాయండి.');
       return;
@@ -1089,6 +1158,12 @@ export default function OrderModal({
             ? `Auto Hood & Ads Branding (${form.auto_count})`
             : isCctvCameraService
             ? `CCTV Camera Technician (${form.time_slot})`
+            : isTempCarDriverService
+            ? `Temporary Car Driver Visit (${form.time_slot})`
+            : isCabAttachmentService
+            ? `IT Cab Attachment Desk (${form.time_slot})`
+            : isOwnerToOwnerCarService
+            ? `Owner to Owner Car Desk (${form.time_slot})`
             : isSpecialFoodMenuService
             ? form.shop_name.trim() || 'Local Café / Fast Food Center'
             : isDryFruitService
@@ -1148,6 +1223,12 @@ export default function OrderModal({
             ? 'Auto Branding Campaign'
             : isCctvCameraService
             ? 'CCTV Technician Visit'
+            : isTempCarDriverService
+            ? 'Temporary Driver'
+            : isCabAttachmentService
+            ? 'IT Cab Attachment'
+            : isOwnerToOwnerCarService
+            ? 'Owner to Owner Car'
             : isSpecialFoodMenuService
             ? 'Fast Food Parcel'
             : isDryFruitService
@@ -1208,6 +1289,12 @@ export default function OrderModal({
             ? `Auto Ads (${form.auto_count}): ${form.items_list}`
             : isCctvCameraService
             ? `CCTV Service: ${form.items_list} · Slot: ${form.time_slot}`
+            : isTempCarDriverService
+            ? `Temp Car Driver: ${form.items_list} · Slot: ${form.time_slot}`
+            : isCabAttachmentService
+            ? `IT Cab Attachment: ${form.items_list} · Slot: ${form.time_slot}`
+            : isOwnerToOwnerCarService
+            ? `Owner-to-Owner Car: ${form.items_list} · Slot: ${form.time_slot}`
             : isSpecialFoodMenuService
             ? `Special Cafe Order: ${form.items_list}`
             : isDryFruitService
@@ -1283,6 +1370,12 @@ export default function OrderModal({
         ? `Auto Hood Branding (${form.auto_count})`
         : isCctvCameraService
         ? `CCTV Camera Technician (${form.time_slot})`
+        : isTempCarDriverService
+        ? `Temporary Car Driver (${form.time_slot})`
+        : isCabAttachmentService
+        ? `IT Cab Attachment (${form.time_slot})`
+        : isOwnerToOwnerCarService
+        ? `Owner to Owner Car (${form.time_slot})`
         : isSpecialFoodMenuService
         ? form.shop_name.trim() || 'Local Café / Fast Food Center'
         : isDryFruitService
@@ -1339,6 +1432,12 @@ export default function OrderModal({
         ? `Auto Ads (${form.auto_count}): ${form.items_list}`
         : isCctvCameraService
         ? `CCTV Service: ${form.items_list}`
+        : isTempCarDriverService
+        ? `Temp Car Driver: ${form.items_list}`
+        : isCabAttachmentService
+        ? `IT Cab Attachment: ${form.items_list}`
+        : isOwnerToOwnerCarService
+        ? `Owner-to-Owner Car: ${form.items_list}`
         : isSpecialFoodMenuService
         ? `Special Cafe Order: ${form.items_list}`
         : isDryFruitService
@@ -1467,6 +1566,12 @@ export default function OrderModal({
                 ? '🛺 ఆటో యాడ్స్ & టెంటు బ్రాండింగ్ · Auto Hood & Ads Branding'
                 : isCctvCameraService
                 ? '📷 సీసీ కెమెరా సర్వీస్ బుకింగ్ · CCTV Installation & Repair'
+                : isTempCarDriverService
+                ? '🚘 టెంపరరీ కార్ డ్రైవర్ సర్వీస్ · Local & Outstation Driver'
+                : isCabAttachmentService
+                ? '🚕 క్యాబ్ అటాచ్మెంట్ సర్వీస్ · IT Company Cab, SUV & Sedan Attachment'
+                : isOwnerToOwnerCarService
+                ? '🤝 ఓనర్ టు ఓనర్ కార్ సర్వీస్ · Direct Car Buy & Sell (Zero Middlemen)'
                 : isSpecialFoodMenuService
                 ? '🍔 మా ప్రత్యేక రుచులు · Tasty Burger, Delicious Pizza & Grilled Sandwich'
                 : isDryFruitService
@@ -1524,7 +1629,10 @@ export default function OrderModal({
                     isPackersMoversService ||
                     isInsuranceService ||
                     isAutoBrandingService ||
-                    isCctvCameraService
+                    isCctvCameraService ||
+                    isTempCarDriverService ||
+                    isCabAttachmentService ||
+                    isOwnerToOwnerCarService
                       ? 'బుకింగ్ సిద్ధమైంది! (Booking Ready)'
                       : 'ఆర్డర్ నమోదైంది! (Order Ready)'}
                   </h3>
@@ -3655,6 +3763,237 @@ export default function OrderModal({
                     />
                   </label>
                 </>
+              ) : isTempCarDriverService ? (
+                <>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950">
+                    <p className="font-bold text-emerald-800">
+                      🚘 టెంపరరీ కార్ డ్రైవర్ సర్వీస్ — లోకల్ మరియు అవుట్‌స్టేషన్ ప్రయాణాలకు అనుభవజ్ఞులైన డ్రైవర్లు (గంటలవారీ / రోజువారీ)
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన డ్రైవర్ ట్రిప్ రకం ఎంచుకోండి (Tap to Select or Edit Below) *
+                    </span>
+                    <div className="grid gap-1.5">
+                      {TEMP_CAR_DRIVER_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-emerald-700 text-white'
+                                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="temp-driver-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. డ్రైవర్ రావాల్సిన సమయం (Preferred Pickup Time) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="temp-driver-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. పూర్తి పికప్ అడ్రస్ (Pickup Address) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isCabAttachmentService ? (
+                <>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950">
+                    <p className="font-bold text-emerald-800">
+                      🚕 ఐటీ కంపెనీ క్యాబ్ అటాచ్మెంట్ — మీ క్యాబ్, SUV, లేదా సెడాన్ను అటాచ్ చేసుకొని స్థిరమైన నెలవారీ ఆదాయం పొందండి.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. మీ వాహన రకం ఎంచుకోండి &amp; మోడల్ వివరాలు రాయండి *
+                    </span>
+                    <div className="grid gap-1.5">
+                      {CAB_ATTACHMENT_VEHICLES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-emerald-700 text-white'
+                                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="cab-attachment-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. మాట్లాడేందుకు అనుకూల సమయం (Preferred Callback Time) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="cab-attachment-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. మీ లొకేషన్ / ఏరియా (Location / Area) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఉదా: వనస్థలిపురం / ఎల్.బి. నగర్ / గచ్చిబౌలి / హైదరాబాద్"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isOwnerToOwnerCarService ? (
+                <>
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950">
+                    <p className="font-bold text-emerald-800">
+                      🤝 ఓనర్ టు ఓనర్ కార్ సర్వీస్ — 100% పారదర్శకమైన డీల్స్, నేరుగా యజమానితోనే ఒప్పందం (మధ్యవర్తులు లేరు).
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. మీకు కావాల్సిన కార్ డీల్ రకం ఎంచుకోండి &amp; కారు వివరాలు రాయండి *
+                    </span>
+                    <div className="grid gap-1.5">
+                      {OWNER_TO_OWNER_CAR_DEALS.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-emerald-700 text-white'
+                                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="o2o-car-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. మాట్లాడేందుకు అనుకూల సమయం (Preferred Callback Time) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="o2o-car-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. మీ లొకేషన్ / ఏరియా (Location / Area) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఉదా: వనస్థలిపురం / ఎల్.బి. నగర్ / హైదరాబాద్"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
               ) : isSpecialFoodMenuService ? (
                 <>
                   <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3 text-xs text-orange-950">
@@ -3987,6 +4326,12 @@ export default function OrderModal({
                     ? '📲 Book Now (వాట్సాప్లో బుక్ చేయండి)'
                     : isCctvCameraService
                     ? '✅ సీసీ కెమెరా టెక్నీషియన్ను బుక్ చేయండి (WhatsApp)'
+                    : isTempCarDriverService
+                    ? '🚘 WhatsApp లో డ్రైవర్‌ను బుక్ చేయండి'
+                    : isCabAttachmentService
+                    ? '🚕 WhatsApp లో క్యాబ్ అటాచ్ చేయండి'
+                    : isOwnerToOwnerCarService
+                    ? '🤝 WhatsApp లో కార్ డీల్ సంప్రదించండి'
                     : isSpecialFoodMenuService
                     ? '🍔 WhatsApp లో ఆర్డర్ చేయండి'
                     : isSalonService
