@@ -32,30 +32,32 @@ export function Logo({dark = false}: {dark?: boolean}) {
     <Link
       to="/"
       data-testid="brand-logo"
-      className="inline-flex items-center gap-2.5 sm:gap-3 shrink-0"
+      className="sspart-logo-wrapper inline-flex items-center gap-2.5 sm:gap-3 shrink-0 no-underline"
     >
       {!imgFailed ? (
-        <img
-          src="/logo.png"
-          alt="Sspart Logo"
-          onError={() => setImgFailed(true)}
-          className="h-10 w-10 object-contain rounded-full shadow-md border border-orange-200 bg-white shrink-0"
-        />
+        <span className="relative inline-block h-11 w-11 sm:h-12 sm:w-12 overflow-hidden rounded-full border border-slate-200 bg-[#fafaf6] shadow-xs shrink-0">
+          <img
+            src="/assets/aistudio/edited-photo__2__8d703393.jpg"
+            alt="SSPART Courier Logo"
+            onError={() => setImgFailed(true)}
+            className="absolute left-1/2 top-1/2 w-[235%] max-w-none -translate-x-1/2 -translate-y-[35%]"
+          />
+        </span>
       ) : (
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#FF6B00] text-white shrink-0 font-display text-xs font-extrabold shadow-md">
-          Sspart
+        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#1f6cb0] text-white shrink-0 font-display text-xs font-extrabold shadow-sm">
+          SSPART
         </span>
       )}
-      <div className="min-w-0">
+      <div className="flex flex-col items-start min-w-0">
         <span
-          className={`block font-display text-base font-bold leading-tight tracking-tight whitespace-nowrap ${
-            dark ? 'text-white' : 'text-slate-800'
+          className={`brand-name block font-sans text-[20px] sm:text-[22px] font-extrabold leading-[1.05] tracking-[1px] whitespace-nowrap ${
+            dark ? 'text-[#60a5fa]' : 'text-[#1f6cb0]'
           }`}
         >
-          Sspart Courier
+          SSPART
         </span>
-        <span className="block text-[11px] sm:text-xs font-semibold text-[#FF6B00] leading-tight whitespace-nowrap">
-          మీ ఇంటి వద్దకే తక్షణ డెలివరీ
+        <span className="brand-tagline mt-0.5 block font-sans text-[10px] sm:text-[11px] font-semibold leading-none tracking-[4px] uppercase text-[#f39200] whitespace-nowrap">
+          COURIER
         </span>
       </div>
     </Link>
@@ -561,11 +563,13 @@ export function InstallBottomBanner() {
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
-          <img
-            src="/logo.png"
-            alt="Sspart Logo"
-            className="h-9 w-9 sm:h-10 sm:w-10 rounded-full border border-orange-200 bg-white object-contain shrink-0 shadow-xs"
-          />
+          <span className="relative inline-block h-9 w-9 sm:h-10 sm:w-10 overflow-hidden rounded-full border border-orange-200 bg-[#fafaf6] shadow-xs shrink-0">
+            <img
+              src="/assets/aistudio/edited-photo__2__8d703393.jpg"
+              alt="SSPART Courier Logo"
+              className="absolute left-1/2 top-1/2 w-[235%] max-w-none -translate-x-1/2 -translate-y-[35%]"
+            />
+          </span>
 
           <div className="min-w-0 flex-1">
             <p className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
