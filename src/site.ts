@@ -85,6 +85,9 @@ export const OWNER_TO_OWNER_CAR_DEALS = [
   '📄 RC ట్రాన్స్‌ఫర్ & ఇన్‌స్పెక్షన్ సహాయం (RC Transfer & Check)',
 ] as const;
 
+export const RIDEGO_TOURS_BANNER_IMAGE =
+  '/src/assets/images/ridego_tours_banner_1795787796212.jpg';
+
 export const SPECIAL_FOOD_MENU_ITEMS = [
   {
     id: 'burger',
