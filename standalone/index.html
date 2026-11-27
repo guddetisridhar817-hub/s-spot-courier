@@ -14370,6 +14370,54 @@ var Flame = createLucideIcon("flame", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Gem = createLucideIcon("gem", [
+	["path", {
+		d: "M10.5 3 8 9l4 13 4-13-2.5-6",
+		key: "b3dvk1"
+	}],
+	["path", {
+		d: "M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z",
+		key: "7w4byz"
+	}],
+	["path", {
+		d: "M2 9h20",
+		key: "16fsjt"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Gift = createLucideIcon("gift", [
+	["rect", {
+		x: "3",
+		y: "8",
+		width: "18",
+		height: "4",
+		rx: "1",
+		key: "bkv52"
+	}],
+	["path", {
+		d: "M12 8v13",
+		key: "1c76mn"
+	}],
+	["path", {
+		d: "M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7",
+		key: "6wjy6b"
+	}],
+	["path", {
+		d: "M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5",
+		key: "1ihvrl"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Hammer = createLucideIcon("hammer", [
 	["path", {
 		d: "m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9",
@@ -14949,6 +14997,46 @@ var ShieldCheck = createLucideIcon("shield-check", [["path", {
 	d: "m9 12 2 2 4-4",
 	key: "dzmm74"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Siren = createLucideIcon("siren", [
+	["path", {
+		d: "M7 18v-6a5 5 0 1 1 10 0v6",
+		key: "pcx96s"
+	}],
+	["path", {
+		d: "M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z",
+		key: "1b4s83"
+	}],
+	["path", {
+		d: "M21 12h1",
+		key: "jtio3y"
+	}],
+	["path", {
+		d: "M18.5 4.5 18 5",
+		key: "g5sp9y"
+	}],
+	["path", {
+		d: "M2 12h1",
+		key: "1uaihz"
+	}],
+	["path", {
+		d: "M12 2v1",
+		key: "11qlp1"
+	}],
+	["path", {
+		d: "m4.929 4.929.707.707",
+		key: "1i51kw"
+	}],
+	["path", {
+		d: "M12 12v6",
+		key: "3ahymv"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -27679,6 +27767,71 @@ function LadyBeauticianCard({ onBookOrder }) {
 		})
 	});
 }
+// src/components/LiveBookingPopup.tsx
+var RECENT_BOOKINGS = [
+	"వనస్థలిపురం నుండి రమేష్ గారు ఇప్పుడే ఎలక్ట్రీషియన్ను బుక్ చేసుకున్నారు.",
+	"ఎల్బీనగర్ నుండి సురేష్ గారు ఇప్పుడే కొరియర్ డెలివరీ బుక్ చేశారు.",
+	"వనస్థలిపురం నుండి అనిత గారు ఇప్పుడే ప్లంబర్ సర్వీస్ బుక్ చేసుకున్నారు.",
+	"హస్తినాపురం నుండి కార్తీక్ గారు ఇప్పుడే ఏసీ మెకానిక్ను బుక్ చేశారు.",
+	"ఎల్బీనగర్ నుండి ప్రియ గారు ఇప్పుడే కార్ వాష్ సర్వీస్ బుక్ చేసుకున్నారు."
+];
+function LiveBookingPopup() {
+	const [visible, setVisible] = (0, import_react.useState)(false);
+	const [dismissed, setDismissed] = (0, import_react.useState)(false);
+	const [currentIndex, setCurrentIndex] = (0, import_react.useState)(0);
+	(0, import_react.useEffect)(() => {
+		if (dismissed) return;
+		let hideTimeout;
+		let intervalId;
+		const triggerNotification = () => {
+			setVisible(true);
+			if (hideTimeout) window.clearTimeout(hideTimeout);
+			hideTimeout = window.setTimeout(() => {
+				setVisible(false);
+				setCurrentIndex((prev) => (prev + 1) % RECENT_BOOKINGS.length);
+			}, 5e3);
+		};
+		const startTimeout = window.setTimeout(() => {
+			triggerNotification();
+			intervalId = window.setInterval(triggerNotification, 12e3);
+		}, 1e4);
+		return () => {
+			window.clearTimeout(startTimeout);
+			if (hideTimeout) window.clearTimeout(hideTimeout);
+			if (intervalId) window.clearInterval(intervalId);
+		};
+	}, [dismissed]);
+	if (dismissed || !visible) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		role: "status",
+		"aria-live": "polite",
+		"data-testid": "live-booking-popup",
+		className: "fixed bottom-24 left-3 right-3 z-40 sm:bottom-5 sm:left-auto sm:right-5 sm:max-w-[300px] rounded-xl border border-emerald-200 bg-white/95 p-3.5 shadow-lg backdrop-blur-md transition-opacity duration-200",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "flex items-start justify-between gap-2.5",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "min-w-0 flex-1",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-1.5 text-xs font-bold text-[#28a745]",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, {
+						size: 14,
+						className: "shrink-0"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ఇప్పుడే బుక్ చేశారు!" })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "mt-1 text-xs leading-relaxed text-slate-700",
+					children: RECENT_BOOKINGS[currentIndex]
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				type: "button",
+				onClick: () => setDismissed(true),
+				"aria-label": "Close notification",
+				"data-testid": "dismiss-live-booking-popup",
+				className: "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { size: 14 })
+			})]
+		})
+	});
+}
 /* @preserve
 * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
 * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
@@ -38682,6 +38835,118 @@ function PlumberServiceCard({ onBookOrder }) {
 							size: 17,
 							className: "shrink-0"
 						})]
+					})]
+				})]
+			})]
+		})
+	});
+}
+// src/components/PromoOffersSection.tsx
+function PromoOffersSection() {
+	const emergencyWaUrl = `${WA}?text=${encodeURIComponent("🚨 నమస్కారం, నాకు అత్యవసర ప్లంబింగ్ / ఎలక్ట్రికల్ 24x7 సర్వీస్ కావాలి.")}`;
+	const firstBookingWaUrl = `${WA}?text=${encodeURIComponent("నమస్కారం, నా మొదటి బుకింగ్పై ₹50 తగ్గింపు ఆఫర్తో సర్వీస్ / కొరియర్ బుక్ చేయాలనుకుంటున్నాను.")}`;
+	const shareText = typeof window !== "undefined" ? `Sspart Courier & Home Services (వనస్థలిపురం & ఎల్బీనగర్) — మొదటి బుకింగ్పై ₹50 తగ్గింపు! ఇప్పుడే చూడండి: ${window.location.origin}` : "Sspart Courier & Home Services — మొదటి బుకింగ్పై ₹50 తగ్గింపు!";
+	const referWaUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
+		"aria-label": "Special Offers & 24x7 Support",
+		"data-testid": "promo-offers-section",
+		className: "border-b border-slate-200 bg-[#F8FAFC] py-8 sm:py-10",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "mx-auto max-w-6xl space-y-4 px-4 sm:px-6",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				"data-testid": "emergency-24x7-banner",
+				className: "flex flex-col items-center justify-between gap-3 rounded-xl bg-[#d9534f] px-5 py-3.5 text-center text-white shadow-sm sm:flex-row sm:text-left",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2.5 text-sm sm:text-[15px] font-bold",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Siren, {
+						size: 19,
+						className: "shrink-0"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "🚨 అత్యవసర ప్లంబింగ్ & ఎలక్ట్రికల్ సేవలు 24x7 అందుబాటులో ఉన్నాయి!" })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2.5 shrink-0",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+						href: `tel:+91${PHONE}`,
+						className: "rounded-lg bg-white/15 px-3 py-1.5 font-mono text-xs font-bold text-white hover:bg-white/25 whitespace-nowrap tabular-nums",
+						children: ["Call ", PHONE]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+						href: emergencyWaUrl,
+						target: "_blank",
+						rel: "noopener noreferrer",
+						className: "inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#b91c1c] hover:bg-red-50 whitespace-nowrap",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "తక్షణ సహాయం" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowUpRight, { size: 13 })]
+					})]
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "grid gap-4 md:grid-cols-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					"data-testid": "first-booking-offer-card",
+					className: "flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#28a745] to-[#218838] p-6 text-white shadow-sm",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs font-bold tracking-wide text-[#fde047]",
+							children: "★ ప్రత్యేక ఆఫర్ · First Booking Offer"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: "mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-balance",
+							children: "మొదటి బుకింగ్పై ₹50 తగ్గింపు! 🎉"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-1.5 text-sm leading-relaxed text-emerald-50",
+							children: "మొదటిసారి సర్వీస్ లేదా కొరియర్ బుక్ చేసుకునే వారికి వెంటనే ₹50 డిస్కౌంట్ లభిస్తుంది."
+						})
+					] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mt-4 flex flex-wrap items-center gap-2.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+							href: firstBookingWaUrl,
+							target: "_blank",
+							rel: "noopener noreferrer",
+							className: "inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#15803d] shadow-xs transition-colors hover:bg-emerald-50 whitespace-nowrap",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MessageCircle, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ఆఫర్తో బుక్ చేయండి" })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+							href: "#services",
+							className: "inline-flex items-center gap-1 rounded-xl border border-white/30 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 whitespace-nowrap",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Gift, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "సేవలు చూడండి" })]
+						})]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					"data-testid": "refer-earn-card",
+					className: "flex flex-col justify-between rounded-2xl border border-dashed border-[#007bff] bg-[#f0f8ff] p-6 text-slate-800",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs font-bold tracking-wide text-[#0056b3]",
+							children: "🤝 రిఫర్ & ఎర్న్ (Refer & Earn)"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: "mt-1.5 font-display text-xl sm:text-2xl font-extrabold text-[#0f172a] text-balance",
+							children: "స్నేహితులకు పరిచయం చేసి ₹50 క్యాష్బ్యాక్ పొందండి!"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "mt-1.5 text-sm leading-relaxed text-slate-700",
+							children: [
+								"మీ స్నేహితులకు ",
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+									className: "font-bold",
+									children: "Sspot"
+								}),
+								" పరిచయం చేయండి, మీ తదుపరి సర్వీస్పై",
+								" ",
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+									className: "font-bold text-[#0056b3]",
+									children: "₹50 క్యాష్బ్యాక్"
+								}),
+								" పొందండి!"
+							]
+						})
+					] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "mt-4",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+							href: referWaUrl,
+							target: "_blank",
+							rel: "noopener noreferrer",
+							"data-testid": "refer-earn-share-btn",
+							className: "inline-flex items-center gap-1.5 rounded-xl bg-[#007bff] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0056b3] whitespace-nowrap",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Share2, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "WhatsApp లో స్నేహితులకు షేర్ చేయండి" })]
+						})
 					})]
 				})]
 			})]
@@ -76590,6 +76855,85 @@ function TempCarDriverCard({ onBookOrder }) {
 		})
 	});
 }
+// src/components/TrustHighlightsBox.tsx
+var HIGHLIGHTS = [
+	{
+		id: "fast",
+		icon: Zap,
+		iconBg: "bg-amber-500/15 text-[#92400e]",
+		title: "⚡ తక్షణ సర్వీస్:",
+		desc: "ఎల్బీనగర్ మరియు వనస్థలిపురం చుట్టుపక్కల ప్రాంతాలలో వేగవంతమైన డెలివరీ మరియు టెక్నీషియన్ సేవలు."
+	},
+	{
+		id: "verified",
+		icon: ShieldCheck,
+		iconBg: "bg-emerald-600/15 text-emerald-800",
+		title: "🛡️ ధృవీకరించబడిన నిపుణులు:",
+		desc: "నమ్మకమైన, అనుభవజ్ఞులైన ఎలక్ట్రీషియన్లు, ప్లంబర్లు మరియు ఇతర టెక్నీషియన్లు."
+	},
+	{
+		id: "pricing",
+		icon: Gem,
+		iconBg: "bg-sky-600/15 text-sky-800",
+		title: "💎 పారదర్శక ధరలు:",
+		desc: "దాగుడుమూతలు లేని స్పష్టమైన మరియు సరసమైన చార్జీలు."
+	},
+	{
+		id: "booking",
+		icon: MessageCircle,
+		iconBg: "bg-[#25D366]/20 text-[#128c7e]",
+		title: "💬 సులభమైన బుకింగ్:",
+		desc: "కేవలం ఒక్క క్లిక్తో నేరుగా వాట్సాప్ (WhatsApp) ద్వారా బుక్ చేసుకునే సౌకర్యం."
+	}
+];
+function TrustHighlightsBox() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
+		"aria-labelledby": "trust-highlights-heading",
+		"data-testid": "trust-highlights-section",
+		className: "border-b border-amber-200/70 bg-white py-8 sm:py-10",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "mx-auto max-w-6xl px-4 sm:px-6",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				"data-testid": "trust-highlights-box",
+				className: "rounded-2xl border border-[#fde68a] bg-gradient-to-br from-[#fff3cd] to-[#ffeeba] p-6 sm:p-8 shadow-sm",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center justify-center gap-2 text-center",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Star, {
+						size: 20,
+						className: "shrink-0 fill-[#b45309] text-[#b45309]"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						id: "trust-highlights-heading",
+						className: "font-display text-lg sm:text-2xl font-extrabold text-[#856404] text-balance",
+						children: "ఎందుకు Sspot Courier & Services ని ఎంచుకోవాలి?"
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+					className: "mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2",
+					children: HIGHLIGHTS.map((item) => {
+						const Icon = item.icon;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+							className: "flex items-start gap-3.5 border-t border-amber-900/10 pt-4 sm:border-t-0 sm:pt-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: `mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.iconBg}`,
+								"aria-hidden": "true",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { size: 18 })
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "text-sm sm:text-[15px] leading-relaxed text-[#333333]",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+										className: "font-bold text-[#1f2937]",
+										children: item.title
+									}),
+									" ",
+									item.desc
+								]
+							})]
+						}, item.id);
+					})
+				})]
+			})
+		})
+	});
+}
 // src/components/WeldingTechnicianCard.tsx
 function WeldingTechnicianCard({ onBookOrder }) {
 	const [selectedServices, setSelectedServices] = (0, import_react.useState)([]);
@@ -77041,6 +77385,8 @@ function Home() {
 						})
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RideGoTopCard, {}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrustHighlightsBox, {}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PromoOffersSection, {}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
 						id: "services",
 						className: "bg-slate-50/70 py-14 lg:py-20",
@@ -78154,7 +78500,8 @@ function Home() {
 				fallbackCenter: mapModalMode === "drop" ? pickupCoords : null,
 				onClose: () => setMapModalMode(null),
 				onConfirm: handleConfirmPin
-			})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LiveBookingPopup, {})
 		]
 	});
 }
@@ -81016,6 +81363,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     --color-cyan-950: oklch(30.2% .056 229.695);
     --color-sky-50: oklch(97.7% .013 236.62);
     --color-sky-200: oklch(90.1% .058 230.902);
+    --color-sky-600: oklch(58.8% .158 241.966);
     --color-sky-800: oklch(44.3% .11 240.79);
     --color-sky-900: oklch(39.1% .09 240.876);
     --color-sky-950: oklch(29.3% .066 243.157);
@@ -81481,6 +81829,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     bottom: calc(var(--spacing) * 13);
   }
 
+  .bottom-24 {
+    bottom: calc(var(--spacing) * 24);
+  }
+
   .left-1 {
     left: var(--spacing);
   }
@@ -81833,10 +82185,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .max-h-\[340px\] {
     max-height: 340px;
-  }
-
-  .max-h-\[380px\] {
-    max-height: 380px;
   }
 
   .max-h-\[420px\] {
@@ -82255,6 +82603,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     column-gap: calc(var(--spacing) * 4);
   }
 
+  .gap-x-8 {
+    column-gap: calc(var(--spacing) * 8);
+  }
+
   :where(.space-x-2 > :not(:last-child)) {
     --tw-space-x-reverse: 0;
     margin-inline-start: calc(calc(var(--spacing) * 2) * var(--tw-space-x-reverse));
@@ -82267,6 +82619,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .gap-y-1\.5 {
     row-gap: calc(var(--spacing) * 1.5);
+  }
+
+  .gap-y-5 {
+    row-gap: calc(var(--spacing) * 5);
   }
 
   :where(.divide-y > :not(:last-child)) {
@@ -82460,6 +82816,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     border-color: #5eead4;
   }
 
+  .border-\[\#007bff\] {
+    border-color: #007bff;
+  }
+
   .border-\[\#25D366\] {
     border-color: #25d366;
   }
@@ -82560,6 +82920,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     border-color: #fde047;
   }
 
+  .border-\[\#fde68a\] {
+    border-color: #fde68a;
+  }
+
   .border-\[\#fecdd3\] {
     border-color: #fecdd3;
   }
@@ -82596,6 +82960,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
     border-color: var(--color-amber-200);
   }
 
+  .border-amber-200\/70 {
+    border-color: #fee685b3;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-amber-200\/70 {
+      border-color: color-mix(in oklab, var(--color-amber-200) 70%, transparent);
+    }
+  }
+
   .border-amber-200\/80 {
     border-color: #fee685cc;
   }
@@ -82626,6 +83000,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .border-amber-800 {
     border-color: var(--color-amber-800);
+  }
+
+  .border-amber-900 {
+    border-color: var(--color-amber-900);
+  }
+
+  .border-amber-900\/10 {
+    border-color: #7b33061a;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-amber-900\/10 {
+      border-color: color-mix(in oklab, var(--color-amber-900) 10%, transparent);
+    }
   }
 
   .border-blue-100 {
@@ -82734,6 +83122,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
     border-color: var(--color-white);
   }
 
+  .border-white\/30 {
+    border-color: #ffffff4d;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .border-white\/30 {
+      border-color: color-mix(in oklab, var(--color-white) 30%, transparent);
+    }
+  }
+
   .border-t-\[\#0056b3\] {
     border-top-color: #0056b3;
   }
@@ -82762,7 +83160,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
     background-color: #16a34a;
   }
 
-  .bg-\[\#25D366\], .bg-\[\#25d366\] {
+  .bg-\[\#25D366\] {
+    background-color: #25d366;
+  }
+
+  .bg-\[\#25D366\]\/20 {
+    background-color: oklab(76.0953% -.174012 .10152 / .2);
+  }
+
+  .bg-\[\#25d366\] {
     background-color: #25d366;
   }
 
@@ -82834,6 +83240,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     background-color: #d81b60;
   }
 
+  .bg-\[\#d9534f\] {
+    background-color: #d9534f;
+  }
+
   .bg-\[\#d35400\] {
     background-color: #d35400;
   }
@@ -82864,6 +83274,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .bg-\[\#eef5ff\] {
     background-color: #eef5ff;
+  }
+
+  .bg-\[\#f0f8ff\] {
+    background-color: #f0f8ff;
   }
 
   .bg-\[\#f0fdf4\] {
@@ -82992,6 +83406,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
     background-color: var(--color-amber-400);
   }
 
+  .bg-amber-500 {
+    background-color: var(--color-amber-500);
+  }
+
+  .bg-amber-500\/15 {
+    background-color: #f99c0026;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-amber-500\/15 {
+      background-color: color-mix(in oklab, var(--color-amber-500) 15%, transparent);
+    }
+  }
+
   .bg-amber-800 {
     background-color: var(--color-amber-800);
   }
@@ -83084,6 +83512,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
     background-color: var(--color-emerald-600);
   }
 
+  .bg-emerald-600\/15 {
+    background-color: #00976726;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-emerald-600\/15 {
+      background-color: color-mix(in oklab, var(--color-emerald-600) 15%, transparent);
+    }
+  }
+
   .bg-emerald-700 {
     background-color: var(--color-emerald-700);
   }
@@ -83143,6 +83581,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
   @supports (color: color-mix(in lab, red, red)) {
     .bg-sky-50\/80 {
       background-color: color-mix(in oklab, var(--color-sky-50) 80%, transparent);
+    }
+  }
+
+  .bg-sky-600 {
+    background-color: var(--color-sky-600);
+  }
+
+  .bg-sky-600\/15 {
+    background-color: #0084cc26;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-sky-600\/15 {
+      background-color: color-mix(in oklab, var(--color-sky-600) 15%, transparent);
     }
   }
 
@@ -83238,6 +83690,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
     background-color: var(--color-white);
   }
 
+  .bg-white\/15 {
+    background-color: #ffffff26;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .bg-white\/15 {
+      background-color: color-mix(in oklab, var(--color-white) 15%, transparent);
+    }
+  }
+
   .bg-white\/95 {
     background-color: #fffffff2;
   }
@@ -83278,6 +83740,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
 
+  .from-\[\#28a745\] {
+    --tw-gradient-from: #28a745;
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+
   .from-\[\#2563eb\] {
     --tw-gradient-from: #2563eb;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -83295,6 +83762,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .from-\[\#f97316\] {
     --tw-gradient-from: #f97316;
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+
+  .from-\[\#fff3cd\] {
+    --tw-gradient-from: #fff3cd;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
 
@@ -83418,6 +83890,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
 
+  .to-\[\#218838\] {
+    --tw-gradient-to: #218838;
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+
   .to-\[\#e0f2f1\] {
     --tw-gradient-to: #e0f2f1;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
@@ -83425,6 +83902,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .to-\[\#ea580c\] {
     --tw-gradient-to: #ea580c;
+    --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+
+  .to-\[\#ffeeba\] {
+    --tw-gradient-to: #ffeeba;
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
   }
 
@@ -83585,6 +84067,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .to-yellow-100\/80 {
     --tw-gradient-stops: var(--tw-gradient-via-stops, var(--tw-gradient-position), var(--tw-gradient-from) var(--tw-gradient-from-position), var(--tw-gradient-to) var(--tw-gradient-to-position));
+  }
+
+  .fill-\[\#b45309\] {
+    fill: #b45309;
   }
 
   .fill-amber-400 {
@@ -84098,6 +84584,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     color: #0d47a1;
   }
 
+  .text-\[\#0f172a\] {
+    color: #0f172a;
+  }
+
   .text-\[\#0f766e\] {
     color: #0f766e;
   }
@@ -84126,6 +84616,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     color: #1e293b;
   }
 
+  .text-\[\#1f2937\] {
+    color: #1f2937;
+  }
+
   .text-\[\#4a5568\] {
     color: #4a5568;
   }
@@ -84152,6 +84646,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .text-\[\#16a34a\] {
     color: #16a34a;
+  }
+
+  .text-\[\#28a745\] {
+    color: #28a745;
   }
 
   .text-\[\#0056b3\] {
@@ -84206,12 +84704,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
     color: #2563eb;
   }
 
+  .text-\[\#15803d\] {
+    color: #15803d;
+  }
+
   .text-\[\#059669\] {
     color: #059669;
   }
 
   .text-\[\#78350f\] {
     color: #78350f;
+  }
+
+  .text-\[\#92400e\] {
+    color: #92400e;
   }
 
   .text-\[\#222222\] {
@@ -84242,6 +84748,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     color: #831843;
   }
 
+  .text-\[\#856404\] {
+    color: #856404;
+  }
+
   .text-\[\#881337\] {
     color: #881337;
   }
@@ -84256,6 +84766,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .text-\[\#b71c1c\] {
     color: #b71c1c;
+  }
+
+  .text-\[\#b91c1c\] {
+    color: #b91c1c;
   }
 
   .text-\[\#b45309\] {
@@ -84304,6 +84818,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .text-\[\#f26522\] {
     color: #f26522;
+  }
+
+  .text-\[\#fde047\] {
+    color: #fde047;
   }
 
   .text-amber-200 {
@@ -84378,6 +84896,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   .text-cyan-950 {
     color: var(--color-cyan-950);
+  }
+
+  .text-emerald-50 {
+    color: var(--color-emerald-50);
   }
 
   .text-emerald-300 {
@@ -84985,6 +85507,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
     transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
 
+  .transition-opacity {
+    transition-property: opacity;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+
   .transition-shadow {
     transition-property: box-shadow;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
@@ -85332,6 +85860,26 @@ svg.leaflet-image-layer.leaflet-interactive path {
       background-color: var(--color-white);
     }
 
+    .hover\:bg-white\/10:hover {
+      background-color: #ffffff1a;
+    }
+
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-white\/10:hover {
+        background-color: color-mix(in oklab, var(--color-white) 10%, transparent);
+      }
+    }
+
+    .hover\:bg-white\/25:hover {
+      background-color: #ffffff40;
+    }
+
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-white\/25:hover {
+        background-color: color-mix(in oklab, var(--color-white) 25%, transparent);
+      }
+    }
+
     .hover\:bg-white\/70:hover {
       background-color: #ffffffb3;
     }
@@ -85394,12 +85942,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
       color: var(--color-orange-400);
     }
 
-    .hover\:text-red-600:hover {
-      color: var(--color-red-600);
-    }
-
     .hover\:text-slate-600:hover {
       color: var(--color-slate-600);
+    }
+
+    .hover\:text-slate-700:hover {
+      color: var(--color-slate-700);
     }
 
     .hover\:text-slate-800:hover {
@@ -85500,12 +86048,24 @@ svg.leaflet-image-layer.leaflet-interactive path {
       inset-inline: auto;
     }
 
+    .sm\:right-5 {
+      right: calc(var(--spacing) * 5);
+    }
+
     .sm\:bottom-4 {
       bottom: calc(var(--spacing) * 4);
     }
 
+    .sm\:bottom-5 {
+      bottom: calc(var(--spacing) * 5);
+    }
+
     .sm\:left-4 {
       left: calc(var(--spacing) * 4);
+    }
+
+    .sm\:left-auto {
+      left: auto;
     }
 
     .sm\:mt-2 {
@@ -85550,6 +86110,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     .sm\:w-auto {
       width: auto;
+    }
+
+    .sm\:max-w-\[300px\] {
+      max-width: 300px;
     }
 
     .sm\:max-w-lg {
@@ -85606,6 +86170,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     .sm\:rounded-2xl {
       border-radius: var(--radius-2xl);
+    }
+
+    .sm\:border-t-0 {
+      border-top-style: var(--tw-border-style);
+      border-top-width: 0;
     }
 
     .sm\:p-3 {
@@ -85666,6 +86235,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     .sm\:py-7 {
       padding-block: calc(var(--spacing) * 7);
+    }
+
+    .sm\:py-10 {
+      padding-block: calc(var(--spacing) * 10);
+    }
+
+    .sm\:pt-0 {
+      padding-top: 0;
+    }
+
+    .sm\:text-left {
+      text-align: left;
     }
 
     .sm\:text-2xl {

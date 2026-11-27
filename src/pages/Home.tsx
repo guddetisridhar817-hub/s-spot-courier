@@ -31,6 +31,7 @@ import CctvCameraServiceCard from '@/src/components/CctvCameraServiceCard';
 import ElectricianServiceCard from '@/src/components/ElectricianServiceCard';
 import InsuranceServicesCard from '@/src/components/InsuranceServicesCard';
 import LadyBeauticianCard from '@/src/components/LadyBeauticianCard';
+import LiveBookingPopup from '@/src/components/LiveBookingPopup';
 import LocationPinModal from '@/src/components/LocationPinModal';
 import type {MapCoords} from '@/src/components/LocationPinModal';
 import MedicalAppointmentCard from '@/src/components/MedicalAppointmentCard';
@@ -39,6 +40,7 @@ import OrderModal from '@/src/components/OrderModal';
 import OwnerToOwnerCarCard from '@/src/components/OwnerToOwnerCarCard';
 import PackersMoversCard from '@/src/components/PackersMoversCard';
 import PlumberServiceCard from '@/src/components/PlumberServiceCard';
+import PromoOffersSection from '@/src/components/PromoOffersSection';
 import RideGoTopCard from '@/src/components/RideGoTopCard';
 import SofaRepairCard from '@/src/components/SofaRepairCard';
 import SpecialFoodMenuCard from '@/src/components/SpecialFoodMenuCard';
@@ -46,6 +48,7 @@ import TechnicianAgreementBox from '@/src/components/TechnicianAgreementBox';
 import TechnicianRatingCard from '@/src/components/TechnicianRatingCard';
 import TelanganaSnacksCard from '@/src/components/TelanganaSnacksCard';
 import TempCarDriverCard from '@/src/components/TempCarDriverCard';
+import TrustHighlightsBox from '@/src/components/TrustHighlightsBox';
 import WeldingTechnicianCard from '@/src/components/WeldingTechnicianCard';
 import {
   API,
@@ -416,6 +419,12 @@ export default function Home() {
 
         {/* Sspart Courier బ్యానర్ కింద వచ్చే RideGo Mobility కార్డ్ */}
         <RideGoTopCard />
+
+        {/* వెబ్సైట్ ట్రస్ట్ & హైలైట్స్ బాక్స్ */}
+        <TrustHighlightsBox />
+
+        {/* మొదటి బుకింగ్ ఆఫర్, 24x7 ఎమర్జెన్సీ & రిఫర్ & ఎర్న్ */}
+        <PromoOffersSection />
 
         {/* All Service Category Sections */}
         <section id="services" className="bg-slate-50/70 py-14 lg:py-20">
@@ -1626,6 +1635,8 @@ export default function Home() {
         onClose={() => setMapModalMode(null)}
         onConfirm={handleConfirmPin}
       />
+
+      <LiveBookingPopup />
     </div>
   );
 }
