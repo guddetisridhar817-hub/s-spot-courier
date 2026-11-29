@@ -78,6 +78,8 @@ function playNewOrderChime() {
 export default function RiderPortal() {
   const {riderToken, riderProfile, setRiderSession, logoutRider} = useAuth();
   const [phoneInput, setPhoneInput] = useState('');
+  const [loginMode, setLoginMode] = useState<'password' | 'id'>('password');
+  const [passwordInput, setPasswordInput] = useState('');
   const [riderIdInput, setRiderIdInput] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -96,13 +98,14 @@ export default function RiderPortal() {
     setAuthLoading(true);
     setAuthError('');
     try {
+      const payload =
+        loginMode === 'password'
+          ? {phone: phoneInput.trim(), password: passwordInput}
+          : {phone: phoneInput.trim(), application_id: riderIdInput.trim().toUpperCase()};
       const res = await fetch(`${API}/rider/login`, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          phone: phoneInput.trim(),
-          application_id: riderIdInput.trim().toUpperCase(),
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -110,6 +113,7 @@ export default function RiderPortal() {
         return;
       }
       setRiderSession(data.token, data.rider);
+      setPasswordInput('');
     } catch {
       setAuthError('నెట్‌వర్క్ లోపం. దయచేసి మళ్లీ ప్రయత్నించండి.');
     } finally {
@@ -311,10 +315,41 @@ export default function RiderPortal() {
 
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
               కొత్త బుకింగ్ రాగానే ఇక్కడే చూసి <strong>Accept</strong> చేయడానికి మీ నమోదైన మొబైల్ నంబర్
-              మరియు <strong>Rider ID</strong> తో లాగిన్ అవ్వండి.
+              మరియు <strong>పాస్వర్డ్</strong> లేదా <strong>Rider ID</strong> తో లాగిన్ అవ్వండి.
             </p>
 
-            <form onSubmit={handleLogin} data-testid="rider-login-form" className="mt-6 space-y-4">
+            <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMode('password');
+                  setAuthError('');
+                }}
+                className={`rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  loginMode === 'password'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                🔑 పాస్వర్డ్ లాగిన్
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMode('id');
+                  setAuthError('');
+                }}
+                className={`rounded-lg py-2 text-xs font-bold transition-colors cursor-pointer ${
+                  loginMode === 'id'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                🪪 Rider ID లాగిన్
+              </button>
+            </div>
+
+            <form onSubmit={handleLogin} data-testid="rider-login-form" className="mt-5 space-y-4">
               <label className="block text-xs font-semibold text-slate-700">
                 నమోదైన ఫోన్ నంబర్ (Registered Mobile Number) *
                 <input
@@ -328,18 +363,33 @@ export default function RiderPortal() {
                 />
               </label>
 
-              <label className="block text-xs font-semibold text-slate-700">
-                రైడర్ ID (Rider Application ID) *
-                <input
-                  required
-                  type="text"
-                  value={riderIdInput}
-                  onChange={(e) => setRiderIdInput(e.target.value.toUpperCase())}
-                  placeholder="ఉదా: RID-2048"
-                  data-testid="rider-login-id"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 font-mono text-sm uppercase text-slate-900 placeholder:normal-case placeholder:font-sans placeholder:text-slate-400 focus:border-[#FF6B00] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                />
-              </label>
+              {loginMode === 'password' ? (
+                <label className="block text-xs font-semibold text-slate-700">
+                  పాస్వర్డ్ (Password) *
+                  <input
+                    required
+                    type="password"
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    placeholder="మీరు సెట్ చేసిన పాస్వర్డ్"
+                    data-testid="rider-login-password"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#FF6B00] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  />
+                </label>
+              ) : (
+                <label className="block text-xs font-semibold text-slate-700">
+                  రైడర్ ID (Rider Application ID) *
+                  <input
+                    required
+                    type="text"
+                    value={riderIdInput}
+                    onChange={(e) => setRiderIdInput(e.target.value.toUpperCase())}
+                    placeholder="ఉదా: RID-2048"
+                    data-testid="rider-login-id"
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 font-mono text-sm uppercase text-slate-900 placeholder:normal-case placeholder:font-sans placeholder:text-slate-400 focus:border-[#FF6B00] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  />
+                </label>
+              )}
 
               {authError && (
                 <p
@@ -362,8 +412,13 @@ export default function RiderPortal() {
               </button>
             </form>
 
-            <div className="mt-6 border-t border-slate-200 pt-5 text-xs text-slate-600 flex items-center justify-between gap-3">
-              <span>ఇంకా Rider ID లేదా?</span>
+            <div className="mt-6 border-t border-slate-200 pt-5 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-3">
+              <Link
+                to="/driver-portal"
+                className="inline-flex items-center gap-1 font-bold text-slate-800 hover:text-[#FF6B00]"
+              >
+                ఓనర్ &amp; డ్రైవర్ పోర్టల్ <ArrowUpRight size={14} />
+              </Link>
               <Link
                 to="/join-rider"
                 className="inline-flex items-center gap-1 font-bold text-[#FF6B00] hover:underline"
@@ -388,6 +443,9 @@ export default function RiderPortal() {
                       </h1>
                       <span className="font-mono text-xs font-bold text-[#FF6B00] tabular-nums">
                         {riderProfile.application_id}
+                      </span>
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                        Online &amp; Ready
                       </span>
                     </div>
                     <p className="text-xs text-slate-500">

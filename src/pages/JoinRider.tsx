@@ -1,25 +1,33 @@
 import {useState} from 'react';
 import type {ChangeEvent, FormEvent} from 'react';
-import {ArrowUpRight, Bike, CheckCircle2, Clock, IndianRupee, MapPin, ShieldCheck} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import {ArrowUpRight, Bike, CheckCircle2, Clock, IndianRupee, KeyRound, MapPin, ShieldCheck} from 'lucide-react';
 import {FloatingActions, Footer, Nav} from '@/src/components/Chrome';
 import {API, BUSINESS_INFO, PHONE, RIDEGO_LOGO, RIDEGO_URL, WA} from '@/src/site';
+import {compressImageFileToDataUrl, getSafeImageDataUrl} from '@/src/utils/imageUpload';
 
 interface RiderFormState {
   full_name: string;
   phone: string;
+  password: string;
   area: string;
   vehicle_type: string;
   license_number: string;
   availability: string;
+  aadhaar_photo: string;
+  vehicle_photo: string;
 }
 
 const initialRiderForm: RiderFormState = {
   full_name: '',
   phone: '',
+  password: '',
   area: 'Vanasthalipuram',
   vehicle_type: 'Two-Wheeler (Petrol)',
   license_number: '',
   availability: 'Full day (6 AM – 10 PM)',
+  aadhaar_photo: '',
+  vehicle_photo: '',
 };
 
 export default function JoinRider() {
@@ -30,6 +38,24 @@ export default function JoinRider() {
 
   const update = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setForm((prev) => ({...prev, [e.target.name]: e.target.value}));
+  };
+
+  const handlePhotoUpload = async (
+    e: ChangeEvent<HTMLInputElement>,
+    field: 'aadhaar_photo' | 'vehicle_photo'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setForm((prev) => ({...prev, [field]: ''}));
+      return;
+    }
+    setError('');
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file);
+      setForm((prev) => ({...prev, [field]: dataUrl}));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read image file.');
+    }
   };
 
   const submit = async (e: FormEvent) => {
@@ -129,6 +155,17 @@ export default function JoinRider() {
                 <div className="mt-6 border-t border-slate-200 pt-5 space-y-3">
                   <p className="text-xs text-slate-500">Partner &amp; Courier Boy Apps</p>
                   <div className="flex flex-col gap-2.5">
+                    <Link
+                      to="/driver-portal"
+                      data-testid="join-rider-owner-portal-link"
+                      className="inline-flex items-center justify-between gap-2 rounded-xl border border-[#f26822] bg-orange-600 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-orange-700 transition-colors"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <KeyRound size={14} />
+                        SSPART ఓనర్ &amp; డ్రైవర్ పోర్టల్ (Password Login)
+                      </span>
+                      <ArrowUpRight size={14} className="shrink-0" />
+                    </Link>
                     <a
                       href="/courier_boy_app.html"
                       target="_blank"
@@ -280,6 +317,19 @@ export default function JoinRider() {
                       />
                     </label>
                     <label className="block text-xs font-semibold text-slate-700">
+                      🔒 Create Password *
+                      <input
+                        required
+                        type="password"
+                        minLength={6}
+                        name="password"
+                        value={form.password}
+                        onChange={update}
+                        placeholder="లాగిన్ పాస్వర్డ్ ఇవ్వండి (min 6 chars)"
+                        className={inputClass}
+                      />
+                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">
                       Shift availability
                       <select
                         name="availability"
@@ -293,6 +343,44 @@ export default function JoinRider() {
                         <option value="Part-time / Weekends">Part-time / Weekends</option>
                       </select>
                     </label>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <label className="block text-xs font-semibold text-slate-700">
+                        📄 ఆధార్ కార్డ్ ఫోటో అప్లోడ్ చేయండి *
+                        <input
+                          required
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handlePhotoUpload(e, 'aadhaar_photo')}
+                          className="mt-2 block w-full text-xs text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-[#FF6B00] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+                        />
+                      </label>
+                      {getSafeImageDataUrl(form.aadhaar_photo) && (
+                        <img
+                          src={getSafeImageDataUrl(form.aadhaar_photo)!}
+                          alt="Aadhaar preview"
+                          className="mt-2 h-16 w-24 rounded border border-slate-200 object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <label className="block text-xs font-semibold text-slate-700">
+                        🏍️ బండి ఫోటో అప్లోడ్ చేయండి *
+                        <input
+                          required
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handlePhotoUpload(e, 'vehicle_photo')}
+                          className="mt-2 block w-full text-xs text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-[#FF6B00] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+                        />
+                      </label>
+                      {getSafeImageDataUrl(form.vehicle_photo) && (
+                        <img
+                          src={getSafeImageDataUrl(form.vehicle_photo)!}
+                          alt="Vehicle preview"
+                          className="mt-2 h-16 w-24 rounded border border-slate-200 object-cover"
+                        />
+                      )}
+                    </div>
                   </div>
 
                   {error && (

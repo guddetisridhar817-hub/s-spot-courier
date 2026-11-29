@@ -25,6 +25,8 @@ const VALID_STATUSES = [
 
 type BookingStatus = (typeof VALID_STATUSES)[number];
 type RiderStatus = 'pending' | 'approved' | 'rejected';
+type RideGoDriverStatus = 'pending' | 'approved' | 'rejected';
+type RideGoRideStatus = 'new' | 'accepted' | 'completed';
 
 interface StatusEvent {
   status: BookingStatus;
@@ -72,8 +74,45 @@ interface RiderApplication {
   vehicle_type: string;
   license_number: string;
   availability: string;
+  password_salt?: string;
+  password_hash?: string;
+  aadhaar_photo?: string;
+  vehicle_photo?: string;
   status: RiderStatus;
   created_at: string;
+}
+
+interface RideGoDriver {
+  id: string;
+  driver_code: string;
+  full_name: string;
+  phone: string;
+  password_salt: string;
+  password_hash: string;
+  license_number: string;
+  aadhaar_number: string;
+  vehicle_details: string;
+  status: RideGoDriverStatus;
+  created_at: string;
+}
+
+interface RideGoRide {
+  id: string;
+  ride_code: string;
+  customer_name: string;
+  pickup_location: string;
+  drop_location: string;
+  status: RideGoRideStatus;
+  assigned_driver?: {
+    driver_id: string;
+    driver_code: string;
+    name: string;
+    phone: string;
+    vehicle_details: string;
+    accepted_at: string;
+  } | null;
+  created_at: string;
+  updated_at: string;
 }
 
 interface AdminCredential {
@@ -87,6 +126,8 @@ interface StoreData {
   admin: AdminCredential | null;
   bookings: BookingRecord[];
   riders: RiderApplication[];
+  ridego_drivers: RideGoDriver[];
+  ridego_rides: RideGoRide[];
 }
 
 interface RiderTokenClaims {
@@ -98,9 +139,20 @@ interface RiderTokenClaims {
   exp: number;
 }
 
+interface RideGoDriverTokenClaims {
+  role: 'ridego_driver';
+  driverId: string;
+  driverCode: string;
+  name: string;
+  phone: string;
+  vehicleDetails: string;
+  exp: number;
+}
+
 interface AuthenticatedRequest extends Request {
   adminEmail?: string;
   rider?: RiderTokenClaims;
+  ridegoDriver?: RideGoDriverTokenClaims;
 }
 
 function createInitialStore(): StoreData {
@@ -201,6 +253,8 @@ function createInitialStore(): StoreData {
         created_at: hoursAgo(36),
       },
     ],
+    ridego_drivers: [],
+    ridego_rides: [],
   };
 }
 
@@ -218,6 +272,8 @@ function readStore(): StoreData {
       admin: parsed.admin ?? null,
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
       riders: Array.isArray(parsed.riders) ? parsed.riders : [],
+      ridego_drivers: Array.isArray(parsed.ridego_drivers) ? parsed.ridego_drivers : [],
+      ridego_rides: Array.isArray(parsed.ridego_rides) ? parsed.ridego_rides : [],
     };
   } catch {
     const fallback = createInitialStore();
@@ -388,6 +444,129 @@ function normalizeLast10Digits(phone: string): string {
   return digits.length >= 10 ? digits.slice(-10) : digits;
 }
 
+function maskAadhaar(aadhaar: string): string {
+  const digits = aadhaar.replace(/\D/g, '');
+  if (digits.length >= 4) {
+    return `XXXX-XXXX-${digits.slice(-4)}`;
+  }
+  return 'XXXX-XXXX-XXXX';
+}
+
+function serializeRideGoDriverForAdmin(driver: RideGoDriver) {
+  return {
+    id: driver.id,
+    driver_code: driver.driver_code,
+    full_name: driver.full_name,
+    phone: driver.phone,
+    license_number: driver.license_number,
+    aadhaar_masked: maskAadhaar(driver.aadhaar_number),
+    vehicle_details: driver.vehicle_details,
+    status: driver.status,
+    created_at: driver.created_at,
+  };
+}
+
+function signRideGoDriverToken(driver: RideGoDriver): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: 'ridego_driver',
+      driverId: driver.id,
+      driverCode: driver.driver_code,
+      name: driver.full_name,
+      phone: driver.phone,
+      vehicleDetails: driver.vehicle_details,
+      exp: Date.now() + TOKEN_TTL_MS,
+    })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyRideGoDriverToken(token: string): RideGoDriverTokenClaims | null {
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  if (!safeEqualStrings(sig, expectedSig)) return null;
+  try {
+    const decoded = JSON.parse(
+      Buffer.from(payload, 'base64url').toString('utf-8')
+    ) as Partial<RideGoDriverTokenClaims>;
+    if (
+      decoded.role !== 'ridego_driver' ||
+      !decoded.driverId ||
+      !decoded.driverCode ||
+      !decoded.name ||
+      !decoded.phone ||
+      typeof decoded.exp !== 'number' ||
+      decoded.exp < Date.now()
+    ) {
+      return null;
+    }
+    return {
+      role: 'ridego_driver',
+      driverId: decoded.driverId,
+      driverCode: decoded.driverCode,
+      name: decoded.name,
+      phone: decoded.phone,
+      vehicleDetails: decoded.vehicleDetails || '',
+      exp: decoded.exp,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function requireRideGoDriver(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    res.status(401).json({detail: 'డ్రైవర్ లాగిన్ అవసరం (Driver sign-in required).'});
+    return;
+  }
+  const token = header.slice('Bearer '.length).trim();
+  const verified = verifyRideGoDriverToken(token);
+  if (!verified) {
+    res.status(401).json({detail: 'సెషన్ ముగిసింది. మళ్ళీ లాగిన్ చేయండి (Session expired).'});
+    return;
+  }
+  const store = readStore();
+  const driver = store.ridego_drivers.find((d) => d.id === verified.driverId && d.status === 'approved');
+  if (!driver) {
+    res.status(403).json({detail: 'మీ డ్రైవర్ అకౌంట్ ఇంకా యాక్టివ్ కాలేదు (Driver account not active).'});
+    return;
+  }
+  req.ridegoDriver = verified;
+  next();
+}
+
+function sanitizeImageDataUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (trimmed.length > 2_500_000) return '';
+  if (!/^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return '';
+  }
+  return trimmed;
+}
+
+function serializeRiderForAdmin(rider: RiderApplication) {
+  return {
+    id: rider.id,
+    application_id: rider.application_id,
+    full_name: rider.full_name,
+    phone: rider.phone,
+    area: rider.area,
+    vehicle_type: rider.vehicle_type,
+    license_number: rider.license_number,
+    availability: rider.availability,
+    aadhaar_photo: rider.aadhaar_photo || '',
+    vehicle_photo: rider.vehicle_photo || '',
+    has_password: Boolean(rider.password_hash),
+    status: rider.status,
+    created_at: rider.created_at,
+  };
+}
+
 function estimateFare(weightStr: string, deliveryOption: 'standard' | 'express'): number | null {
   const match = weightStr.match(/(\d+(?:\.\d+)?)\s*(kg|g)?/i);
   if (!match) return deliveryOption === 'express' ? 50 : 30;
@@ -403,7 +582,7 @@ function estimateFare(weightStr: string, deliveryOption: 'standard' | 'express')
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({limit: '1mb'}));
+  app.use(express.json({limit: '6mb'}));
 
   // Health endpoint
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -533,35 +712,86 @@ async function startServer() {
     });
   });
 
-  // Public: Join as Delivery Rider
+  // Public: Join as Delivery Rider (supports password + Aadhaar & Vehicle photo uploads)
   app.post('/api/riders', (req: Request, res: Response) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const full_name = sanitizeText(body.full_name, 120);
     const phone = sanitizeText(body.phone, 24);
+    const normalizedPhone = normalizeLast10Digits(phone);
     const area = sanitizeText(body.area, 120);
     const vehicle_type = sanitizeText(body.vehicle_type, 80);
     const license_number = sanitizeText(body.license_number, 60);
     const availability = sanitizeText(body.availability, 80) || 'Full day (6 AM – 10 PM)';
+    const password = typeof body.password === 'string' ? body.password : '';
+    const rawAadhaarPhoto = body.aadhaar_photo;
+    const rawVehiclePhoto = body.vehicle_photo;
 
     if (!full_name || !phone || !area || !vehicle_type) {
       res.status(400).json({detail: 'Please fill in your name, phone, preferred zone, and vehicle type.'});
       return;
     }
-    if (!isValidPhone(phone)) {
+    if (!isValidPhone(phone) || normalizedPhone.length !== 10) {
       res.status(400).json({detail: 'Enter a valid 10-digit mobile number.'});
       return;
     }
+    if (password && (password.length < 6 || password.length > 128)) {
+      res.status(400).json({detail: 'పాస్వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి (Password must be at least 6 characters).'});
+      return;
+    }
+
+    let aadhaar_photo = '';
+    if (rawAadhaarPhoto !== undefined && rawAadhaarPhoto !== '') {
+      aadhaar_photo = sanitizeImageDataUrl(rawAadhaarPhoto);
+      if (!aadhaar_photo) {
+        res.status(400).json({detail: 'సరైన ఆధార్ ఫోటో (JPG/PNG/WebP, max 2MB) అప్లోడ్ చేయండి.'});
+        return;
+      }
+    }
+
+    let vehicle_photo = '';
+    if (rawVehiclePhoto !== undefined && rawVehiclePhoto !== '') {
+      vehicle_photo = sanitizeImageDataUrl(rawVehiclePhoto);
+      if (!vehicle_photo) {
+        res.status(400).json({detail: 'సరైన బండి ఫోటో (JPG/PNG/WebP, max 2MB) అప్లోడ్ చేయండి.'});
+        return;
+      }
+    }
 
     const store = readStore();
+    if (
+      password &&
+      store.riders.some((r) => normalizeLast10Digits(r.phone) === normalizedPhone && Boolean(r.password_hash))
+    ) {
+      res.status(409).json({
+        detail: 'ఈ మొబైల్ నంబర్ ఇప్పటికే రిజిస్టర్ అయింది (Mobile number already registered).',
+      });
+      return;
+    }
+
+    let appId = generateCode('RID', 4);
+    while (store.riders.some((r) => r.application_id === appId)) {
+      appId = generateCode('RID', 4);
+    }
+
+    let password_salt: string | undefined;
+    let password_hash: string | undefined;
+    if (password) {
+      password_salt = crypto.randomBytes(16).toString('hex');
+      password_hash = hashPassword(password, password_salt);
+    }
+
     const application: RiderApplication = {
       id: `rd_${crypto.randomUUID().slice(0, 8)}`,
-      application_id: generateCode('RID', 4),
+      application_id: appId,
       full_name,
-      phone,
+      phone: normalizedPhone,
       area,
       vehicle_type,
       license_number,
       availability,
+      ...(password_salt && password_hash ? {password_salt, password_hash} : {}),
+      ...(aadhaar_photo ? {aadhaar_photo} : {}),
+      ...(vehicle_photo ? {vehicle_photo} : {}),
       status: 'pending',
       created_at: new Date().toISOString(),
     };
@@ -756,7 +986,7 @@ async function startServer() {
   // Protected Admin: List Rider Applications
   app.get('/api/admin/riders', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
     const store = readStore();
-    res.json(store.riders);
+    res.json(store.riders.map(serializeRiderForAdmin));
   });
 
   // Protected Admin: Update Rider Application Status
@@ -780,34 +1010,52 @@ async function startServer() {
       status,
     };
     writeStore(store);
-    res.json(store.riders[index]);
+    res.json(serializeRiderForAdmin(store.riders[index]));
   });
 
-  // Rider Auth: Sign in with registered mobile number + Rider Application ID (e.g. RID-2048)
+  // Rider Auth: Sign in with registered mobile number + password OR Rider Application ID (e.g. RID-2048)
   app.post('/api/rider/login', (req: Request, res: Response) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const phone = normalizeLast10Digits(sanitizeText(body.phone, 24));
+    const password = typeof body.password === 'string' ? body.password : '';
     const applicationId = sanitizeText(body.application_id, 32).toUpperCase();
 
-    if (!phone || phone.length < 10 || !applicationId) {
+    if (!phone || phone.length < 10 || (!password && !applicationId)) {
       res.status(400).json({
-        detail: 'దయచేసి 10 అంకెల ఫోన్ నంబర్ మరియు రైడర్ ID నమోదు చేయండి (Enter 10-digit phone and Rider ID).',
+        detail: 'దయచేసి 10 అంకెల ఫోన్ నంబర్ మరియు పాస్వర్డ్ (లేదా Rider ID) నమోదు చేయండి.',
       });
       return;
     }
 
     const store = readStore();
-    const rider = store.riders.find(
-      (r) =>
-        normalizeLast10Digits(r.phone) === phone &&
-        r.application_id.toUpperCase() === applicationId
-    );
+    let rider: RiderApplication | undefined;
 
-    if (!rider) {
-      res.status(401).json({
-        detail: 'రైడర్ వివరాలు కనుగొనబడలేదు. ఫోన్ నంబర్ మరియు Rider ID (ఉదా: RID-2048) సరిచూడండి.',
+    if (password) {
+      rider = store.riders.find((r) => {
+        if (normalizeLast10Digits(r.phone) !== phone || !r.password_salt || !r.password_hash) {
+          return false;
+        }
+        const candidateHash = hashPassword(password, r.password_salt);
+        return safeEqualHex(candidateHash, r.password_hash);
       });
-      return;
+      if (!rider) {
+        res.status(401).json({
+          detail: 'తప్పు మొబైల్ నంబర్, పాస్వర్డ్ లేదా అడ్మిన్ ఇంకా అప్రూవ్ చేయలేదు!',
+        });
+        return;
+      }
+    } else {
+      rider = store.riders.find(
+        (r) =>
+          normalizeLast10Digits(r.phone) === phone &&
+          r.application_id.toUpperCase() === applicationId
+      );
+      if (!rider) {
+        res.status(401).json({
+          detail: 'రైడర్ వివరాలు కనుగొనబడలేదు. ఫోన్ నంబర్ మరియు Rider ID (ఉదా: RID-2048) సరిచూడండి.',
+        });
+        return;
+      }
     }
 
     if (rider.status === 'pending') {
@@ -939,6 +1187,293 @@ async function startServer() {
     store.bookings[index] = updated;
     writeStore(store);
     res.json(updated);
+  });
+
+  // RideGoCabs: Register Driver Partner (Pending admin approval)
+  app.post('/api/ridego/drivers/register', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const full_name = sanitizeText(body.full_name, 120);
+    const rawPhone = sanitizeText(body.phone, 24);
+    const phone = normalizeLast10Digits(rawPhone);
+    const password = typeof body.password === 'string' ? body.password : '';
+    const license_number = sanitizeText(body.license_number, 60).toUpperCase();
+    const rawAadhaar = sanitizeText(body.aadhaar_number, 32);
+    const aadhaarDigits = rawAadhaar.replace(/\D/g, '');
+    const vehicle_details = sanitizeText(body.vehicle_details, 140);
+
+    if (!full_name || !phone || !password || !license_number || !aadhaarDigits || !vehicle_details) {
+      res.status(400).json({detail: 'దయచేసి అన్ని డ్రైవర్ వివరాలను సరిగ్గా నమోదు చేయండి.'});
+      return;
+    }
+    if (!isValidPhone(rawPhone) || phone.length !== 10) {
+      res.status(400).json({detail: 'సరైన 10 అంకెల మొబైల్ నంబర్ నమోదు చేయండి.'});
+      return;
+    }
+    if (password.length < 6 || password.length > 128) {
+      res.status(400).json({detail: 'పాస్వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి (Minimum 6 characters).'});
+      return;
+    }
+    if (aadhaarDigits.length !== 12) {
+      res.status(400).json({detail: 'సరైన 12 అంకెల ఆధార్ నంబర్ నమోదు చేయండి.'});
+      return;
+    }
+
+    const store = readStore();
+    if (store.ridego_drivers.some((d) => normalizeLast10Digits(d.phone) === phone)) {
+      res.status(409).json({
+        detail: 'ఈ ఫోన్ నంబర్ ఇప్పటికే రిజిస్టర్ అయింది (Mobile number already registered).',
+      });
+      return;
+    }
+
+    let driverCode = `RIDEGO-${crypto.randomInt(100, 1000)}`;
+    while (store.ridego_drivers.some((d) => d.driver_code === driverCode)) {
+      driverCode = `RIDEGO-${crypto.randomInt(100, 1000)}`;
+    }
+
+    const password_salt = crypto.randomBytes(16).toString('hex');
+    const password_hash = hashPassword(password, password_salt);
+
+    const record: RideGoDriver = {
+      id: `rgd_${crypto.randomUUID().slice(0, 8)}`,
+      driver_code: driverCode,
+      full_name,
+      phone,
+      password_salt,
+      password_hash,
+      license_number,
+      aadhaar_number: aadhaarDigits,
+      vehicle_details,
+      status: 'pending',
+      created_at: new Date().toISOString(),
+    };
+
+    store.ridego_drivers.unshift(record);
+    writeStore(store);
+
+    res.status(201).json({
+      id: record.id,
+      driver_code: record.driver_code,
+      full_name: record.full_name,
+      status: record.status,
+      created_at: record.created_at,
+    });
+  });
+
+  // RideGoCabs: Password-based Driver Login (Approved drivers only)
+  app.post('/api/ridego/drivers/login', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const phone = normalizeLast10Digits(sanitizeText(body.phone, 24));
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (phone.length !== 10 || !password) {
+      res.status(400).json({
+        detail: 'దయచేసి 10 అంకెల మొబైల్ నంబర్ మరియు పాస్వర్డ్ నమోదు చేయండి.',
+      });
+      return;
+    }
+
+    const store = readStore();
+    const driver = store.ridego_drivers.find((d) => normalizeLast10Digits(d.phone) === phone);
+    if (!driver) {
+      res.status(401).json({
+        detail: 'తప్పు ఫోన్ నంబర్ లేదా పాస్వర్డ్! (Invalid mobile number or password).',
+      });
+      return;
+    }
+
+    const candidateHash = hashPassword(password, driver.password_salt);
+    if (!safeEqualHex(candidateHash, driver.password_hash)) {
+      res.status(401).json({
+        detail: 'తప్పు ఫోన్ నంబర్ లేదా పాస్వర్డ్! (Invalid mobile number or password).',
+      });
+      return;
+    }
+
+    if (driver.status === 'pending') {
+      res.status(403).json({
+        detail: 'మీ అకౌంట్ ఇంకా అడ్మిన్ వెరిఫికేషన్‌లో ఉంది (Pending approval)!',
+      });
+      return;
+    }
+
+    if (driver.status !== 'approved') {
+      res.status(403).json({
+        detail: 'మీ డ్రైవర్ అకౌంట్ ప్రస్తుతం యాక్టివ్‌లో లేదు (Account inactive/rejected).',
+      });
+      return;
+    }
+
+    const token = signRideGoDriverToken(driver);
+    res.json({
+      token,
+      driver: {
+        id: driver.id,
+        driver_code: driver.driver_code,
+        full_name: driver.full_name,
+        phone: driver.phone,
+        vehicle_details: driver.vehicle_details,
+        status: driver.status,
+      },
+    });
+  });
+
+  // RideGoCabs Protected Driver: List available rides & driver's accepted rides
+  app.get('/api/ridego/driver/rides', requireRideGoDriver, (req: AuthenticatedRequest, res: Response) => {
+    const driver = req.ridegoDriver!;
+    const store = readStore();
+    const available = store.ridego_rides.filter((r) => r.status === 'new' && !r.assigned_driver);
+    const myRides = store.ridego_rides.filter(
+      (r) => r.assigned_driver?.driver_id === driver.driverId
+    );
+    res.json({available, myRides});
+  });
+
+  // RideGoCabs Protected Driver: Accept a customer ride request atomically
+  app.post('/api/ridego/driver/rides/:id/accept', requireRideGoDriver, (req: AuthenticatedRequest, res: Response) => {
+    const driver = req.ridegoDriver!;
+    const rideId = sanitizeText(req.params.id, 64);
+    const store = readStore();
+    const index = store.ridego_rides.findIndex((r) => r.id === rideId);
+
+    if (index === -1) {
+      res.status(404).json({detail: 'రైడ్ బుకింగ్ కనుగొనబడలేదు (Ride not found).'});
+      return;
+    }
+
+    const existing = store.ridego_rides[index];
+    if (existing.status !== 'new' || existing.assigned_driver) {
+      res.status(409).json({
+        detail: 'ఈ రైడ్‌ని ఇప్పటికే మరో డ్రైవర్ తీసుకున్నారు (Ride already accepted).',
+      });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const updated: RideGoRide = {
+      ...existing,
+      status: 'accepted',
+      assigned_driver: {
+        driver_id: driver.driverId,
+        driver_code: driver.driverCode,
+        name: driver.name,
+        phone: driver.phone,
+        vehicle_details: driver.vehicleDetails,
+        accepted_at: nowIso,
+      },
+      updated_at: nowIso,
+    };
+
+    store.ridego_rides[index] = updated;
+    writeStore(store);
+    res.json(updated);
+  });
+
+  // RideGoCabs Protected Driver: Mark claimed ride completed
+  app.post('/api/ridego/driver/rides/:id/complete', requireRideGoDriver, (req: AuthenticatedRequest, res: Response) => {
+    const driver = req.ridegoDriver!;
+    const rideId = sanitizeText(req.params.id, 64);
+    const store = readStore();
+    const index = store.ridego_rides.findIndex((r) => r.id === rideId);
+
+    if (index === -1) {
+      res.status(404).json({detail: 'Ride not found.'});
+      return;
+    }
+
+    const existing = store.ridego_rides[index];
+    if (existing.assigned_driver?.driver_id !== driver.driverId) {
+      res.status(403).json({detail: 'ఈ రైడ్ మీకు కేటాయించబడలేదు.'});
+      return;
+    }
+
+    const updated: RideGoRide = {
+      ...existing,
+      status: 'completed',
+      updated_at: new Date().toISOString(),
+    };
+
+    store.ridego_rides[index] = updated;
+    writeStore(store);
+    res.json(updated);
+  });
+
+  // RideGoCabs Public: Customer Ride Booking
+  app.post('/api/ridego/bookings', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const customer_name = sanitizeText(body.customer_name, 120);
+    const pickup_location = sanitizeText(body.pickup_location, 240);
+    const drop_location = sanitizeText(body.drop_location, 240);
+
+    if (!customer_name || !pickup_location || !drop_location) {
+      res.status(400).json({detail: 'దయచేసి పేరు, పికప్ మరియు డ్రాప్ లొకేషన్ నమోదు చేయండి.'});
+      return;
+    }
+
+    const store = readStore();
+    let rideCode = generateCode('RGC', 4);
+    while (store.ridego_rides.some((r) => r.ride_code === rideCode)) {
+      rideCode = generateCode('RGC', 4);
+    }
+
+    const nowIso = new Date().toISOString();
+    const ride: RideGoRide = {
+      id: `rgr_${crypto.randomUUID().slice(0, 8)}`,
+      ride_code: rideCode,
+      customer_name,
+      pickup_location,
+      drop_location,
+      status: 'new',
+      assigned_driver: null,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    store.ridego_rides.unshift(ride);
+    writeStore(store);
+
+    res.status(201).json({
+      id: ride.id,
+      ride_code: ride.ride_code,
+      customer_name: ride.customer_name,
+      pickup_location: ride.pickup_location,
+      drop_location: ride.drop_location,
+      status: ride.status,
+      created_at: ride.created_at,
+    });
+  });
+
+  // RideGoCabs Protected Admin: List RideGo Drivers & Rides
+  app.get('/api/admin/ridego/drivers', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+    const store = readStore();
+    res.json({
+      drivers: store.ridego_drivers.map(serializeRideGoDriverForAdmin),
+      rides: store.ridego_rides,
+    });
+  });
+
+  // RideGoCabs Protected Admin: Approve / Reject RideGo Driver
+  app.patch('/api/admin/ridego/drivers/:id', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+    const driverId = sanitizeText(req.params.id, 64);
+    const status = sanitizeText((req.body ?? {}).status, 32) as RideGoDriverStatus;
+    if (!['pending', 'approved', 'rejected'].includes(status)) {
+      res.status(400).json({detail: 'Invalid driver status.'});
+      return;
+    }
+
+    const store = readStore();
+    const index = store.ridego_drivers.findIndex((d) => d.id === driverId);
+    if (index === -1) {
+      res.status(404).json({detail: 'RideGo driver not found.'});
+      return;
+    }
+
+    store.ridego_drivers[index] = {
+      ...store.ridego_drivers[index],
+      status,
+    };
+    writeStore(store);
+    res.json(serializeRideGoDriverForAdmin(store.ridego_drivers[index]));
   });
 
   const httpServer = http.createServer(app);

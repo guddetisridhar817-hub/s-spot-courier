@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {
   Bike,
+  Car,
   Check,
   FileText,
   IndianRupee,
@@ -12,6 +13,7 @@ import {
   Search,
   Send,
   Share2,
+  X,
 } from 'lucide-react';
 import {Logo} from '@/src/components/Chrome';
 import {useAuth} from '@/src/context/AuthContext';
@@ -23,6 +25,7 @@ import {
   buildAdminInvoice,
   buildRiderSafeInvoice,
 } from '@/src/site';
+import {getSafeImageDataUrl} from '@/src/utils/imageUpload';
 
 interface BookingItem {
   id: string;
@@ -59,7 +62,36 @@ interface RiderItem {
   vehicle_type: string;
   license_number: string;
   availability: string;
+  aadhaar_photo?: string;
+  vehicle_photo?: string;
   status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+}
+
+interface RideGoDriverItem {
+  id: string;
+  driver_code: string;
+  full_name: string;
+  phone: string;
+  license_number: string;
+  aadhaar_masked: string;
+  vehicle_details: string;
+  status: 'pending' | 'approved' | 'rejected';
+  created_at: string;
+}
+
+interface RideGoRideItem {
+  id: string;
+  ride_code: string;
+  customer_name: string;
+  pickup_location: string;
+  drop_location: string;
+  status: 'new' | 'accepted' | 'completed';
+  assigned_driver?: {
+    driver_code: string;
+    name: string;
+    phone: string;
+  } | null;
   created_at: string;
 }
 
@@ -280,11 +312,14 @@ export default function Admin() {
   const [metrics, setMetrics] = useState<MetricsData | null>(null);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [riders, setRiders] = useState<RiderItem[]>([]);
+  const [ridegoDrivers, setRidegoDrivers] = useState<RideGoDriverItem[]>([]);
+  const [ridegoRides, setRidegoRides] = useState<RideGoRideItem[]>([]);
   const [filter, setFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<'bookings' | 'riders'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'riders' | 'ridego'>('bookings');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [zoomPhoto, setZoomPhoto] = useState<{title: string; src: string} | null>(null);
 
   const handleLogout = useCallback(() => {
     logout();
@@ -300,26 +335,30 @@ export default function Admin() {
         : `${API}/admin/bookings`;
       const headers = {Authorization: `Bearer ${token}`};
 
-      const [mRes, bRes, rRes] = await Promise.all([
+      const [mRes, bRes, rRes, rgRes] = await Promise.all([
         fetch(`${API}/admin/metrics`, {headers}),
         fetch(bookingUrl, {headers}),
         fetch(`${API}/admin/riders`, {headers}),
+        fetch(`${API}/admin/ridego/drivers`, {headers}),
       ]);
 
-      if (mRes.status === 401 || bRes.status === 401 || rRes.status === 401) {
+      if (mRes.status === 401 || bRes.status === 401 || rRes.status === 401 || rgRes.status === 401) {
         handleLogout();
         return;
       }
 
-      const [mData, bData, rData] = await Promise.all([
+      const [mData, bData, rData, rgData] = await Promise.all([
         mRes.json(),
         bRes.json(),
         rRes.json(),
+        rgRes.json(),
       ]);
 
       setMetrics(mData);
       setBookings(bData);
       setRiders(rData);
+      setRidegoDrivers(Array.isArray(rgData.drivers) ? rgData.drivers : []);
+      setRidegoRides(Array.isArray(rgData.rides) ? rgData.rides : []);
       setError('');
     } catch {
       setError('Could not load dashboard data. Please retry.');
@@ -339,6 +378,26 @@ export default function Admin() {
   const updateRiderStatus = async (riderId: string, status: 'pending' | 'approved' | 'rejected') => {
     if (!token) return;
     const res = await fetch(`${API}/admin/riders/${riderId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({status}),
+    });
+    if (res.status === 401) {
+      handleLogout();
+      return;
+    }
+    if (res.ok) load();
+  };
+
+  const updateRideGoDriverStatus = async (
+    driverId: string,
+    status: 'pending' | 'approved' | 'rejected'
+  ) => {
+    if (!token) return;
+    const res = await fetch(`${API}/admin/ridego/drivers/${driverId}`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -424,7 +483,7 @@ export default function Admin() {
             <h1 className="mt-1 font-display text-3xl font-bold text-[#0B0F17]">Operations</h1>
           </div>
 
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 self-start">
+          <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-100 p-1 self-start">
             <button
               type="button"
               onClick={() => setTab('bookings')}
@@ -446,6 +505,19 @@ export default function Admin() {
               }`}
             >
               Rider Applications ({metrics?.total_riders ?? 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('ridego')}
+              data-testid="admin-tab-ridego"
+              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                tab === 'ridego'
+                  ? 'bg-white text-[#0B0F17] shadow-sm'
+                  : 'text-slate-600 hover:text-[#0B0F17]'
+              }`}
+            >
+              <Car size={13} />
+              RideGo Drivers ({ridegoDrivers.length})
             </button>
           </div>
         </div>
@@ -561,7 +633,7 @@ export default function Admin() {
               </table>
             </div>
           </section>
-        ) : (
+        ) : tab === 'riders' ? (
           <section className="mt-8 rounded-xl border border-slate-200 bg-white overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
@@ -570,6 +642,8 @@ export default function Admin() {
                   <th className="px-4 py-3">Applicant</th>
                   <th className="px-4 py-3">Zone &amp; Shift</th>
                   <th className="px-4 py-3">Vehicle &amp; Licence</th>
+                  <th className="px-4 py-3">Aadhaar Photo</th>
+                  <th className="px-4 py-3">Vehicle Photo</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
@@ -577,74 +651,296 @@ export default function Admin() {
               <tbody>
                 {riders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
+                    <td colSpan={8} className="px-4 py-10 text-center text-sm text-slate-500">
                       No rider applications yet.
                     </td>
                   </tr>
                 ) : (
-                  riders.map((r) => (
-                    <tr key={r.id} className="border-b border-slate-200 text-xs hover:bg-slate-50/70">
-                      <td className="px-4 py-3">
-                        <strong className="font-mono text-sm font-bold text-[#0B0F17] tabular-nums">
-                          {r.application_id}
-                        </strong>
-                        <span className="mt-0.5 block font-mono text-[11px] text-slate-500 tabular-nums">
-                          {formatTime(r.created_at)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <strong className="block text-sm font-semibold text-[#0B0F17]">
-                          {r.full_name}
-                        </strong>
-                        <span className="font-mono text-slate-600 tabular-nums">{r.phone}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="block font-medium text-[#0B0F17]">{r.area}</span>
-                        <span className="text-slate-500">{r.availability}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="block font-medium text-[#0B0F17]">{r.vehicle_type}</span>
-                        <span className="font-mono text-slate-500">
-                          {r.license_number || 'Not provided'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-semibold capitalize">
-                        <span
-                          className={
-                            r.status === 'approved'
-                              ? 'text-emerald-700'
-                              : r.status === 'rejected'
-                              ? 'text-red-700'
-                              : 'text-amber-700'
-                          }
-                        >
-                          {r.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => updateRiderStatus(r.id, 'approved')}
-                          className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => updateRiderStatus(r.id, 'rejected')}
-                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                        >
-                          Reject
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  riders.map((r) => {
+                    const safeAadhaar = getSafeImageDataUrl(r.aadhaar_photo);
+                    const safeVehicle = getSafeImageDataUrl(r.vehicle_photo);
+                    return (
+                      <tr key={r.id} className="border-b border-slate-200 text-xs hover:bg-slate-50/70">
+                        <td className="px-4 py-3">
+                          <strong className="font-mono text-sm font-bold text-[#0B0F17] tabular-nums">
+                            {r.application_id}
+                          </strong>
+                          <span className="mt-0.5 block font-mono text-[11px] text-slate-500 tabular-nums">
+                            {formatTime(r.created_at)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <strong className="block text-sm font-semibold text-[#0B0F17]">
+                            {r.full_name}
+                          </strong>
+                          <span className="font-mono text-slate-600 tabular-nums">{r.phone}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="block font-medium text-[#0B0F17]">{r.area}</span>
+                          <span className="text-slate-500">{r.availability}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="block font-medium text-[#0B0F17]">{r.vehicle_type}</span>
+                          <span className="font-mono text-slate-500">
+                            {r.license_number || 'Not provided'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {safeAadhaar ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setZoomPhoto({
+                                  title: `${r.full_name} — Aadhaar Card`,
+                                  src: safeAadhaar,
+                                })
+                              }
+                              className="rounded border border-slate-300 p-0.5 hover:border-[#FF6B00] cursor-pointer"
+                            >
+                              <img
+                                src={safeAadhaar}
+                                alt="Aadhaar"
+                                className="h-11 w-11 rounded object-cover"
+                              />
+                            </button>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {safeVehicle ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setZoomPhoto({
+                                  title: `${r.full_name} — Vehicle Photo`,
+                                  src: safeVehicle,
+                                })
+                              }
+                              className="rounded border border-slate-300 p-0.5 hover:border-[#FF6B00] cursor-pointer"
+                            >
+                              <img
+                                src={safeVehicle}
+                                alt="Vehicle"
+                                className="h-11 w-11 rounded object-cover"
+                              />
+                            </button>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-semibold capitalize">
+                          <span
+                            className={
+                              r.status === 'approved'
+                                ? 'text-emerald-700'
+                                : r.status === 'rejected'
+                                ? 'text-red-700'
+                                : 'text-amber-700'
+                            }
+                          >
+                            {r.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => updateRiderStatus(r.id, 'approved')}
+                            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500 cursor-pointer"
+                          >
+                            Approve &amp; Give ID
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateRiderStatus(r.id, 'rejected')}
+                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </section>
+        ) : (
+          <div className="mt-8 space-y-6">
+            <section className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+                <h2 className="text-sm font-bold text-[#0B0F17]">
+                  RideGoCabs Driver Registrations &amp; Verification
+                </h2>
+                <Link
+                  to="/ridego-portal"
+                  className="text-xs font-semibold text-[#1a73e8] hover:underline"
+                >
+                  Open RideGo Portal →
+                </Link>
+              </div>
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="px-4 py-3">Driver ID</th>
+                    <th className="px-4 py-3">Driver</th>
+                    <th className="px-4 py-3">DL &amp; Aadhaar</th>
+                    <th className="px-4 py-3">Vehicle</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ridegoDrivers.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-sm text-slate-500">
+                        No RideGo drivers registered yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    ridegoDrivers.map((d) => (
+                      <tr key={d.id} className="border-b border-slate-200 text-xs hover:bg-slate-50/70">
+                        <td className="px-4 py-3">
+                          <strong className="font-mono text-sm font-bold text-[#0B0F17] tabular-nums">
+                            {d.driver_code}
+                          </strong>
+                          <span className="mt-0.5 block font-mono text-[11px] text-slate-500 tabular-nums">
+                            {formatTime(d.created_at)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <strong className="block text-sm font-semibold text-[#0B0F17]">
+                            {d.full_name}
+                          </strong>
+                          <span className="font-mono text-slate-600 tabular-nums">{d.phone}</span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="block font-mono text-[#0B0F17]">{d.license_number}</span>
+                          <span className="font-mono text-slate-500">{d.aadhaar_masked}</span>
+                        </td>
+                        <td className="px-4 py-3 font-medium text-[#0B0F17]">{d.vehicle_details}</td>
+                        <td className="px-4 py-3 font-semibold capitalize">
+                          <span
+                            className={
+                              d.status === 'approved'
+                                ? 'text-emerald-700'
+                                : d.status === 'rejected'
+                                ? 'text-red-700'
+                                : 'text-amber-700'
+                            }
+                          >
+                            {d.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => updateRideGoDriverStatus(d.id, 'approved')}
+                            className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500"
+                          >
+                            Approve &amp; Give ID
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateRideGoDriverStatus(d.id, 'rejected')}
+                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            Reject
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </section>
+
+            <section className="rounded-xl border border-slate-200 bg-white overflow-x-auto">
+              <div className="border-b border-slate-200 px-4 py-3">
+                <h2 className="text-sm font-bold text-[#0B0F17]">
+                  RideGoCabs Customer Ride Bookings ({ridegoRides.length})
+                </h2>
+              </div>
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="px-4 py-3">Booking</th>
+                    <th className="px-4 py-3">Customer</th>
+                    <th className="px-4 py-3">Pickup → Drop</th>
+                    <th className="px-4 py-3">Driver</th>
+                    <th className="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ridegoRides.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-sm text-slate-500">
+                        No RideGo customer bookings yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    ridegoRides.map((ride) => (
+                      <tr key={ride.id} className="border-b border-slate-200 text-xs">
+                        <td className="px-4 py-3 font-mono font-bold text-[#0B0F17]">
+                          {ride.ride_code}
+                          <span className="block text-[11px] font-normal text-slate-500">
+                            {formatTime(ride.created_at)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-[#0B0F17]">
+                          {ride.customer_name}
+                        </td>
+                        <td className="px-4 py-3 text-slate-700">
+                          {ride.pickup_location} → {ride.drop_location}
+                        </td>
+                        <td className="px-4 py-3 text-slate-700">
+                          {ride.assigned_driver
+                            ? `${ride.assigned_driver.name} (${ride.assigned_driver.driver_code})`
+                            : 'Awaiting driver'}
+                        </td>
+                        <td className="px-4 py-3 font-semibold capitalize text-slate-700">
+                          {ride.status}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </section>
+          </div>
         )}
       </main>
+
+      {zoomPhoto && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          onClick={() => setZoomPhoto(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <strong className="text-sm font-bold text-slate-900">{zoomPhoto.title}</strong>
+              <button
+                type="button"
+                onClick={() => setZoomPhoto(null)}
+                aria-label="Close preview"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <img
+              src={zoomPhoto.src}
+              alt={zoomPhoto.title}
+              className="mt-3 max-h-[75vh] w-full rounded-xl object-contain bg-slate-100"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

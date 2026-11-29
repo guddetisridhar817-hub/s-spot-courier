@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {ArrowUpRight, Car, MessageCircle, Smartphone} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import {ArrowUpRight, Car, KeyRound, MessageCircle, Smartphone} from 'lucide-react';
 import {RIDEGO_TOURS_BANNER_IMAGE, RIDEGO_URL, WA} from '@/src/site';
 
 export default function RideGoTopCard() {
@@ -55,7 +56,7 @@ export default function RideGoTopCard() {
             </p>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-6 space-y-2.5">
             <a
               href={RIDEGO_URL}
               target="_blank"
@@ -67,6 +68,15 @@ export default function RideGoTopCard() {
               <span>Download RideGo App (Play Store)</span>
               <ArrowUpRight size={16} className="shrink-0 text-[#f5b800]" />
             </a>
+
+            <Link
+              to="/ridego-portal"
+              data-testid="ridego-portal-link"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[#1a73e8] bg-blue-50/70 px-5 py-3 text-sm font-bold text-[#1a73e8] transition-colors duration-150 hover:bg-[#1a73e8] hover:text-white"
+            >
+              <KeyRound size={16} className="shrink-0" />
+              <span>RideGoCabs డ్రైవర్ లాగిన్ &amp; క్యాబ్ బుకింగ్ పోర్టల్</span>
+            </Link>
           </div>
         </div>
 

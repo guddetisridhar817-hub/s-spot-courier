@@ -8,6 +8,8 @@ import JoinRider from '@/src/pages/JoinRider';
 import RiderPortal from '@/src/pages/RiderPortal';
 import AdminLogin from '@/src/pages/AdminLogin';
 import Admin from '@/src/pages/Admin';
+import RideGoPortal from '@/src/pages/RideGoPortal';
+import OwnerDriverPortal from '@/src/pages/OwnerDriverPortal';
 
 export default function App() {
   return (
@@ -20,6 +22,8 @@ export default function App() {
             <Route path="/track" element={<Track />} />
             <Route path="/join-rider" element={<JoinRider />} />
             <Route path="/rider" element={<RiderPortal />} />
+            <Route path="/driver-portal" element={<OwnerDriverPortal />} />
+            <Route path="/ridego-portal" element={<RideGoPortal />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<Home />} />
