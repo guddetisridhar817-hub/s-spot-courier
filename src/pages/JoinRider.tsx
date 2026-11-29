@@ -126,22 +126,34 @@ export default function JoinRider() {
                   </li>
                 </ul>
 
-                <div className="mt-6 border-t border-slate-200 pt-5">
-                  <p className="text-xs text-slate-500">Partner ecosystem app</p>
-                  <a
-                    href={RIDEGO_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2.5 inline-flex items-center gap-3 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:border-amber-300 hover:text-[#FF6B00] transition-colors"
-                  >
-                    <img
-                      src={RIDEGO_LOGO}
-                      alt="RideGo Mobility"
-                      className="h-8 w-8 rounded-lg object-contain shrink-0"
-                    />
-                    <span>Download RideGo on Google Play</span>
-                    <ArrowUpRight size={14} className="text-[#FF6B00] shrink-0" />
-                  </a>
+                <div className="mt-6 border-t border-slate-200 pt-5 space-y-3">
+                  <p className="text-xs text-slate-500">Partner &amp; Courier Boy Apps</p>
+                  <div className="flex flex-col gap-2.5">
+                    <a
+                      href="/courier_boy_app.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="join-rider-courier-boy-app-link"
+                      className="inline-flex items-center justify-between gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs font-bold text-[#c2410c] hover:bg-orange-100 transition-colors"
+                    >
+                      <span>🛵 కొరియర్ బాయ్ యాప్ ఇక్కడ ఓపెన్ చేయండి / డౌన్లోడ్ చేసుకోండి</span>
+                      <ArrowUpRight size={14} className="shrink-0" />
+                    </a>
+                    <a
+                      href={RIDEGO_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-3 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:border-amber-300 hover:text-[#FF6B00] transition-colors"
+                    >
+                      <img
+                        src={RIDEGO_LOGO}
+                        alt="RideGo Mobility"
+                        className="h-8 w-8 rounded-lg object-contain shrink-0"
+                      />
+                      <span>Download RideGo on Google Play</span>
+                      <ArrowUpRight size={14} className="text-[#FF6B00] shrink-0" />
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>

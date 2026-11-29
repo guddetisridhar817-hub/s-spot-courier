@@ -33,6 +33,8 @@ import {
   buildAdminInvoice,
   buildRiderSafeInvoice,
   expressServices,
+  playOrderRingTone,
+  pushLiveBoyOrder,
 } from '@/src/site';
 import type {ExpressServiceCategory} from '@/src/site';
 import {CustomerTermsPopupModal} from '@/src/components/TechnicianAgreementBox';
@@ -1524,6 +1526,17 @@ export default function OrderModal({
     } catch {
       // Clipboard unavailable
     }
+
+    const resolvedOrderId = trackingId || `SSPOT-${Math.floor(1000 + Math.random() * 9000)}`;
+    pushLiveBoyOrder({
+      orderId: resolvedOrderId,
+      name: form.customer_name.trim(),
+      phone: form.phone.trim(),
+      pickup: form.shop_name.trim() || form.categoryLabel,
+      drop: form.delivery_address.trim(),
+      items: form.items_list.trim() || form.categoryLabel,
+    });
+    playOrderRingTone();
 
     setConfirmed({
       trackingId,

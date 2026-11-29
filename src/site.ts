@@ -1199,3 +1199,61 @@ export function buildRiderSafeInvoice(input: Omit<InvoiceInput, 'customerPhone'>
   ].join('\n');
 }
 
+export interface LiveBoyOrderPayload {
+  orderId: string;
+  name: string;
+  phone: string;
+  pickup: string;
+  drop: string;
+  items?: string;
+}
+
+export function playOrderRingTone(): void {
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [800, 1046, 800];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = ctx.currentTime + idx * 0.2;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.12, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.19);
+    });
+  } catch {
+    // Audio playback blocked before user gesture
+  }
+}
+
+export function pushLiveBoyOrder(payload: LiveBoyOrderPayload): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = window.localStorage.getItem('sspot_orders');
+    const existing = raw ? (JSON.parse(raw) as unknown[]) : [];
+    const list = Array.isArray(existing) ? existing : [];
+    const entry = {
+      id: Date.now(),
+      orderId: payload.orderId,
+      name: payload.name,
+      phone: payload.phone,
+      pickup: payload.pickup,
+      drop: payload.drop,
+      items: payload.items || '',
+      status: 'Pending',
+    };
+    window.localStorage.setItem('sspot_orders', JSON.stringify([entry, ...list].slice(0, 60)));
+  } catch {
+    // Storage unavailable
+  }
+}
+
+

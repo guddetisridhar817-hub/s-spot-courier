@@ -424,6 +424,15 @@ export function Footer({withStickyOffset = false}: {withStickyOffset?: boolean})
             <Link to="/rider" data-testid="footer-rider-board-link" className="hover:text-white transition-colors">
               రైడర్ ఆర్డర్లు (Rider Board)
             </Link>
+            <a
+              href="/courier_boy_app.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="footer-courier-boy-app-link"
+              className="text-orange-400 hover:text-orange-300 transition-colors"
+            >
+              🛵 కొరియర్ బాయ్ యాప్ ఇక్కడ ఓపెన్ చేయండి / డౌన్లోడ్ చేసుకోండి
+            </a>
             <Link to="/join-rider" className="hover:text-white transition-colors">
               రైడర్‌గా చేరండి (Join as Rider)
             </Link>

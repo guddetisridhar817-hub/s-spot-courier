@@ -63,8 +63,10 @@ import {
   buildAdminInvoice,
   buildRiderSafeInvoice,
   expressServices,
+  playOrderRingTone,
   policyItems,
   pricingRows,
+  pushLiveBoyOrder,
   serviceGroups,
 } from '@/src/site';
 import type {ExpressServiceCategory} from '@/src/site';
@@ -289,6 +291,16 @@ export default function Home() {
     setQuickOrderText(adminInvoice);
     setQuickRiderInvoice(riderSafeInvoice);
     setQuickAdminWaUrl(officeWaUrl);
+
+    pushLiveBoyOrder({
+      orderId,
+      name,
+      phone,
+      pickup,
+      drop,
+      items,
+    });
+    playOrderRingTone();
 
     try {
       await navigator.clipboard.writeText(adminInvoice);
@@ -1123,7 +1135,7 @@ export default function Home() {
                         Dignified local livelihoods empowering young riders in East Hyderabad
                       </span>
                     </div>
-                    <div className="pt-2">
+                    <div className="pt-2 flex flex-col gap-2">
                       <Link
                         to="/join-rider"
                         className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#FF6B00] hover:underline"
@@ -1131,6 +1143,16 @@ export default function Home() {
                         <span>రైడర్‌గా మా టీమ్‌లో చేరండి (Join Local Youth Fleet)</span>
                         <ArrowUpRight size={15} />
                       </Link>
+                      <a
+                        href="/courier_boy_app.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="about-courier-boy-app-link"
+                        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#1f6cb0] hover:underline"
+                      >
+                        <span>🛵 కొరియర్ బాయ్ యాప్ ఇక్కడ ఓపెన్ చేయండి / డౌన్లోడ్ చేసుకోండి</span>
+                        <ArrowUpRight size={15} />
+                      </a>
                     </div>
                   </div>
                 </div>
@@ -1253,6 +1275,17 @@ export default function Home() {
                     >
                       <MessageCircle size={17} className="text-[#059669] shrink-0" />
                       <span>స్కూటీ రెంట్ కోసం WhatsApp చేయండి</span>
+                    </a>
+
+                    <a
+                      href="/courier_boy_app.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="courier-boy-app-button"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-5 py-3 text-xs sm:text-sm font-bold text-[#c2410c] transition-colors duration-150 hover:bg-orange-100"
+                    >
+                      <span>🛵 కొరియర్ బాయ్ యాప్ ఇక్కడ ఓపెన్ చేయండి / డౌన్లోడ్ చేసుకోండి</span>
+                      <ArrowUpRight size={15} className="shrink-0" />
                     </a>
                   </div>
                 </div>

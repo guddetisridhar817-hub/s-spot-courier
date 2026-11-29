@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import {Footer, Nav} from '@/src/components/Chrome';
 import {useAuth} from '@/src/context/AuthContext';
-import {API, STATUS_LABELS} from '@/src/site';
+import {API, STATUS_LABELS, playOrderRingTone} from '@/src/site';
 
 interface RiderOrder {
   id: string;
@@ -72,26 +72,7 @@ function formatTime(value: string): string {
 }
 
 function playNewOrderChime() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(660, ctx.currentTime);
-    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.35);
-  } catch {
-    // Web Audio blocked before interaction
-  }
+  playOrderRingTone();
 }
 
 export default function RiderPortal() {
@@ -426,7 +407,18 @@ export default function RiderPortal() {
                     }`}
                   >
                     {soundEnabled ? <Bell size={14} /> : <BellOff size={14} />}
-                    <span>{soundEnabled ? 'అలర్ట్ ఆన్' : 'అలర్ట్ ఆఫ్'}</span>
+                    <span>{soundEnabled ? 'రింగ్టోన్ ఆన్' : 'రింగ్టోన్ ఆఫ్'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSoundEnabled(true);
+                      playOrderRingTone();
+                    }}
+                    data-testid="rider-test-ringtone-button"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-[#c2410c] hover:bg-orange-100 cursor-pointer"
+                  >
+                    <span>🔔 రింగ్ టెస్ట్</span>
                   </button>
                   <button
                     type="button"
