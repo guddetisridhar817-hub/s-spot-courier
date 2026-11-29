@@ -88,6 +88,39 @@ export const OWNER_TO_OWNER_CAR_DEALS = [
 export const RIDEGO_TOURS_BANNER_IMAGE =
   '/src/assets/images/ridego_tours_banner_1795787796212.jpg';
 
+export const WEDDING_MANDAP_EVENT_IMAGE =
+  '/src/assets/images/service_wedding_mandap_events_1795947906184.jpg';
+
+export const WEDDING_MANDAP_SERVICES = [
+  {
+    id: 'mandap-decoration',
+    title: 'మండప అలంకరణ (Mandap Decoration)',
+    description:
+      'ఆధునిక మరియు సాంప్రదాయ పద్ధతులలో ఆకర్షణీయమైన ఫ్లవర్ మరియు లైటింగ్ సెట్టింగ్స్.',
+  },
+  {
+    id: 'reception-stage',
+    title: 'రిసెప్షన్ & స్టేజ్ డిజైన్స్',
+    description:
+      'మీ కలకు తగినట్లుగా రాయల్ లుక్ మరియు థీమ్-బేస్డ్ స్టేజ్ ఏర్పాట్లు.',
+  },
+  {
+    id: 'full-event-management',
+    title: 'పూర్తి ఈవెంట్ మేనేజ్మెంట్',
+    description:
+      'పెళ్ళిళ్ళు, రిసెప్షన్స్ మరియు అన్ని రకాల కుటుంబ వేడుకల నిర్వహణ.',
+  },
+] as const;
+
+export const MOSQUITO_CURTAINS_IMAGE = '/assets/aistudio/1795948250061_ccaa38b0.png';
+
+export const MOSQUITO_CURTAINS_FEATURES = [
+  'మీ ఇంటి తలుపు సైజుకు తగినట్లు కస్టమ్ తయారీ',
+  'ఆటోమేటిక్ మాగ్నెటిక్ క్లోజింగ్ సిస్టమ్',
+  'ఇంటి వద్దకే వచ్చి కొలతలు తీసుకుని ఫిట్టింగ్ చేసే టెక్నీషియన్ సౌకర్యం',
+  'మన్నికైన నెట్ మరియు సులభంగా ఉతుక్కునే వెసులుబాటు',
+] as const;
+
 export const SPECIAL_FOOD_MENU_ITEMS = [
   {
     id: 'burger',
@@ -343,7 +376,7 @@ export const serviceGroups: ServiceGroupMeta[] = [
     titleTe: 'హోమ్ సర్వీసులు',
     titleEn: 'Home Grooming & Services',
     subtitle:
-      'మీ ఇంటి వద్దకే అనుభవజ్ఞులైన డాక్టర్, హోమ్ కేర్ నర్స్, డెంటిస్ట్ & ల్యాబ్ టెస్ట్, ఫిజియోథెరపీ, Care Pet Clinic (పెట్ క్లినిక్), అన్ని రకాల ఇన్సూరెన్స్ సేవలు (బైక్, కమర్షియల్, హెల్త్), ఆటో యాడ్స్ & టెంటు బ్రాండింగ్, సీసీ కెమెరా సర్వీస్ & ఇన్స్టాలేషన్, టెంపరరీ కార్ డ్రైవర్, ఐటీ క్యాబ్ అటాచ్మెంట్, ఓనర్ టు ఓనర్ కార్ డీల్స్, హోమ్ ట్యూషన్ టీచర్, లేడీ బ్యూటిషన్, వెల్డింగ్ టెక్నీషియన్, ప్లంబర్, ఎలక్ట్రీషియన్, కార్పెంటర్, సోఫా రిపేర్, కార్ మెకానిక్, బైక్ రిపేర్, ఫ్రిడ్జ్/వాషింగ్ మెషిన్/RO రిపేర్, కార్ వాషింగ్, ఏసీ సర్వీస్ & రిపేర్, JCB, హెయిర్ సెలూన్, డ్రై క్లీనింగ్ సేవలు.',
+      'మీ ఇంటి వద్దకే అనుభవజ్ఞులైన డాక్టర్, హోమ్ కేర్ నర్స్, డెంటిస్ట్ & ల్యాబ్ టెస్ట్, ఫిజియోథెరపీ, Care Pet Clinic (పెట్ క్లినిక్), అన్ని రకాల ఇన్సూరెన్స్ సేవలు (బైక్, కమర్షియల్, హెల్త్), ఆటో యాడ్స్ & టెంటు బ్రాండింగ్, సీసీ కెమెరా సర్వీస్ & ఇన్స్టాలేషన్, టెంపరరీ కార్ డ్రైవర్, ఐటీ క్యాబ్ అటాచ్మెంట్, ఓనర్ టు ఓనర్ కార్ డీల్స్, పెళ్లి మండపం & ఈవెంట్ సెట్టింగ్స్, మస్కిటో డోర్ కర్టెన్స్ & ఫిట్టింగ్, హోమ్ ట్యూషన్ టీచర్, లేడీ బ్యూటిషన్, వెల్డింగ్ టెక్నీషియన్, ప్లంబర్, ఎలక్ట్రీషియన్, కార్పెంటర్, సోఫా రిపేర్, కార్ మెకానిక్, బైక్ రిపేర్, ఫ్రిడ్జ్/వాషింగ్ మెషిన్/RO రిపేర్, కార్ వాషింగ్, ఏసీ సర్వీస్ & రిపేర్, JCB, హెయిర్ సెలూన్, డ్రై క్లీనింగ్ సేవలు.',
   },
 ];
 
@@ -931,6 +964,34 @@ export const expressServices: ExpressServiceCategory[] = [
     image: OWNER_TO_OWNER_CAR_IMAGE,
     shopPlaceholder: 'ఉదా: Car Buy / Sell (Swift / Creta / Brezza)',
     itemsPlaceholder: 'ఉదా: 2021 Hyundai Creta SX అమ్మకానికి లేదా 6–8 లక్షలలో ఫ్యామిలీ కారు కావాలి',
+  },
+  {
+    id: 'wedding-mandap-events',
+    group: 'home-services',
+    no: '52',
+    titleTe: 'గ్రాండ్ వెడ్డింగ్ & ఈవెంట్ సెట్టింగ్స్',
+    titleEn: 'Wedding Mandap & Event Settings',
+    modalLabel: 'పెళ్లి మండపం & ఈవెంట్ సెట్టింగ్స్ (Wedding & Events)',
+    packInfo: 'మండప అలంకరణ · రిసెప్షన్ & స్టేజ్ డిజైన్స్ · పూర్తి ఈవెంట్ మేనేజ్మెంట్',
+    description:
+      'మీ ప్రతి వేడుకను అద్భుతంగా, చిరస్మరణీయంగా మార్చుకోండి! ఫ్లవర్ & లైటింగ్ మండప అలంకరణ, రాయల్ రిసెప్షన్ స్టేజ్ డిజైన్స్ మరియు పూర్తి ఈవెంట్ మేనేజ్మెంట్.',
+    image: WEDDING_MANDAP_EVENT_IMAGE,
+    shopPlaceholder: 'ఉదా: పెళ్లి వేడుక / రిసెప్షన్ / నిశ్చితార్థం తేదీ',
+    itemsPlaceholder: 'ఉదా: మండప అలంకరణ, రిసెప్షన్ స్టేజ్ డిజైన్ (250 మంది అతిథులు)',
+  },
+  {
+    id: 'mosquito-door-curtains',
+    group: 'home-services',
+    no: '53',
+    titleTe: 'మస్కిటో డోర్ కర్టెన్స్ & టెక్నీషియన్ సర్వీసెస్',
+    titleEn: 'Mosquito Door Curtains & Fitting',
+    modalLabel: 'మస్కిటో డోర్ కర్టెన్స్ & ఫిట్టింగ్ (Mosquito Curtains)',
+    packInfo: 'కస్టమ్ సైజు · ఆటోమేటిక్ మాగ్నెటిక్ క్లోజింగ్ · టెక్నీషియన్ హోమ్ ఫిట్టింగ్',
+    description:
+      'మీ ఇంటి తలుపుల కొలతలకు అనుగుణంగా నాణ్యమైన మాగ్నెటిక్ మస్కిటో డోర్ కర్టెన్స్ తయారు చేసి, అనుభవజ్ఞులైన టెక్నీషియన్లతో అమర్చబడును.',
+    image: MOSQUITO_CURTAINS_IMAGE,
+    shopPlaceholder: 'ఉదా: మెయిన్ డోర్ + బాల్కనీ డోర్ కొలతలు',
+    itemsPlaceholder: 'ఉదా: 2 మెయిన్ డోర్ మాగ్నెటిక్ మస్కిటో కర్టెన్స్ — కొలతలు & ఫిట్టింగ్ కోసం టెక్నీషియన్ కావాలి',
   },
 
   // Section 5 / Dedicated Grid: Premium Dry Fruits Delivery (2x2 Grid)

@@ -18,6 +18,7 @@ import {
   LADY_BEAUTICIAN_SERVICES,
   MEDICAL_SERVICE_OPTIONS,
   MODATI_MUDDA_MENU,
+  MOSQUITO_CURTAINS_FEATURES,
   OWNER_TO_OWNER_CAR_DEALS,
   PACKERS_MOVERS_TYPES,
   PLUMBER_SERVICES,
@@ -26,6 +27,7 @@ import {
   TELANGANA_SNACKS_ITEMS,
   TEMP_CAR_DRIVER_SERVICES,
   WA,
+  WEDDING_MANDAP_SERVICES,
   WELDING_TECHNICIAN_SERVICES,
   WHATSAPP_GROUP_URL,
   buildAdminInvoice,
@@ -357,6 +359,8 @@ export default function OrderModal({
   const isTempCarDriverService = activeCategoryObj.id === 'temp-car-driver';
   const isCabAttachmentService = activeCategoryObj.id === 'cab-attachment-service';
   const isOwnerToOwnerCarService = activeCategoryObj.id === 'owner-to-owner-car';
+  const isWeddingMandapService = activeCategoryObj.id === 'wedding-mandap-events';
+  const isMosquitoCurtainsService = activeCategoryObj.id === 'mosquito-door-curtains';
   const isSpecialFoodMenuService = activeCategoryObj.id === 'special-food-menu';
   const isHomeServiceGroup = activeCategoryObj.group === 'home-services';
   const isDryFruitService = activeCategoryObj.group === 'dry-fruits';
@@ -878,6 +882,38 @@ export default function OrderModal({
       ].join('\n');
     }
 
+    if (isWeddingMandapService) {
+      const bookingId = trackingId || `EVT-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🎊 *పెళ్లి మండపం & ఈవెంట్ సెట్టింగ్స్ బుకింగ్*',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🌸 *కావాల్సిన సేవలు:* ${form.items_list}`,
+        `📅 *వేడుక తేదీ:* ${form.pickup_date}`,
+        `📍 *ఫంక్షన్ హాల్ / వేదిక చిరునామా:* ${form.delivery_address}`,
+        '----------------------------------',
+        'హలో, నాకు పెళ్లి మండపం ఈవెంట్ సెట్టింగ్స్ గురించి సమాచారం కావాలి.',
+      ].join('\n');
+    }
+
+    if (isMosquitoCurtainsService) {
+      const bookingId = trackingId || `MOSQ-${Math.floor(1000 + Math.random() * 9000)}`;
+      return [
+        '🪟 *మస్కిటో డోర్ కర్టెన్స్ & టెక్నీషియన్ బుకింగ్*',
+        '----------------------------------',
+        `🆔 *బుకింగ్ ఐడీ:* ${bookingId}`,
+        `👤 *కస్టమర్ పేరు:* ${form.customer_name}`,
+        `📞 *ఫోన్ నంబర్:* ${form.phone}`,
+        `🛡️ *కావాల్సిన వివరాలు:* ${form.items_list}`,
+        `⏰ *టెక్నీషియన్ విజిట్ సమయం:* ${form.time_slot}`,
+        `📍 *ఇంటి అడ్రస్:* ${form.delivery_address}`,
+        '----------------------------------',
+        'నమస్కారం, మా ఇంటికి దోమతెర కర్టెన్స్ మరియు టెక్నీషియన్ కావాలి.',
+      ].join('\n');
+    }
+
     if (isSpecialFoodMenuService) {
       const orderId = trackingId || `CAFE-${Math.floor(1000 + Math.random() * 9000)}`;
       return [
@@ -1077,6 +1113,16 @@ export default function OrderModal({
       return;
     }
 
+    if (isWeddingMandapService && !form.items_list.trim()) {
+      setError('దయచేసి మండప అలంకరణ, రిసెప్షన్ స్టేజ్ లేదా ఈవెంట్ మేనేజ్మెంట్ వివరాలను ఎంచుకోండి.');
+      return;
+    }
+
+    if (isMosquitoCurtainsService && !form.items_list.trim()) {
+      setError('దయచేసి కావాల్సిన దోమతెర కర్టెన్స్ వివరాలు లేదా తలుపుల సంఖ్య నమోదు చేయండి.');
+      return;
+    }
+
     if (isSpecialFoodMenuService && !form.items_list.trim()) {
       setError('దయచేసి Burger, Pizza లేదా Sandwich లో కావాల్సిన ఐటమ్స్ ఎంచుకోండి లేదా రాయండి.');
       return;
@@ -1164,6 +1210,10 @@ export default function OrderModal({
             ? `IT Cab Attachment Desk (${form.time_slot})`
             : isOwnerToOwnerCarService
             ? `Owner to Owner Car Desk (${form.time_slot})`
+            : isWeddingMandapService
+            ? `Grand Wedding & Event Settings (${form.pickup_date})`
+            : isMosquitoCurtainsService
+            ? `Mosquito Curtains Technician (${form.time_slot})`
             : isSpecialFoodMenuService
             ? form.shop_name.trim() || 'Local Café / Fast Food Center'
             : isDryFruitService
@@ -1229,6 +1279,10 @@ export default function OrderModal({
             ? 'IT Cab Attachment'
             : isOwnerToOwnerCarService
             ? 'Owner to Owner Car'
+            : isWeddingMandapService
+            ? 'Wedding & Event Settings'
+            : isMosquitoCurtainsService
+            ? 'Mosquito Door Curtains'
             : isSpecialFoodMenuService
             ? 'Fast Food Parcel'
             : isDryFruitService
@@ -1295,6 +1349,10 @@ export default function OrderModal({
             ? `IT Cab Attachment: ${form.items_list} · Slot: ${form.time_slot}`
             : isOwnerToOwnerCarService
             ? `Owner-to-Owner Car: ${form.items_list} · Slot: ${form.time_slot}`
+            : isWeddingMandapService
+            ? `Wedding & Event Settings: ${form.items_list} · Event Date: ${form.pickup_date}`
+            : isMosquitoCurtainsService
+            ? `Mosquito Door Curtains: ${form.items_list} · Slot: ${form.time_slot}`
             : isSpecialFoodMenuService
             ? `Special Cafe Order: ${form.items_list}`
             : isDryFruitService
@@ -1376,6 +1434,10 @@ export default function OrderModal({
         ? `IT Cab Attachment (${form.time_slot})`
         : isOwnerToOwnerCarService
         ? `Owner to Owner Car (${form.time_slot})`
+        : isWeddingMandapService
+        ? `Wedding & Event Settings (${form.pickup_date})`
+        : isMosquitoCurtainsService
+        ? `Mosquito Curtains Technician (${form.time_slot})`
         : isSpecialFoodMenuService
         ? form.shop_name.trim() || 'Local Café / Fast Food Center'
         : isDryFruitService
@@ -1438,6 +1500,10 @@ export default function OrderModal({
         ? `IT Cab Attachment: ${form.items_list}`
         : isOwnerToOwnerCarService
         ? `Owner-to-Owner Car: ${form.items_list}`
+        : isWeddingMandapService
+        ? `Wedding & Event Settings: ${form.items_list} · ${form.pickup_date}`
+        : isMosquitoCurtainsService
+        ? `Mosquito Door Curtains: ${form.items_list}`
         : isSpecialFoodMenuService
         ? `Special Cafe Order: ${form.items_list}`
         : isDryFruitService
@@ -1572,6 +1638,10 @@ export default function OrderModal({
                 ? '🚕 క్యాబ్ అటాచ్మెంట్ సర్వీస్ · IT Company Cab, SUV & Sedan Attachment'
                 : isOwnerToOwnerCarService
                 ? '🤝 ఓనర్ టు ఓనర్ కార్ సర్వీస్ · Direct Car Buy & Sell (Zero Middlemen)'
+                : isWeddingMandapService
+                ? 'గ్రాండ్ వెడ్డింగ్ & ఈవెంట్ సెట్టింగ్స్ · Mandap Decoration & Stage Designs'
+                : isMosquitoCurtainsService
+                ? 'మస్కిటో డోర్ కర్టెన్స్ & టెక్నీషియన్ సర్వీసెస్ · Custom Magnetic Fitting'
                 : isSpecialFoodMenuService
                 ? '🍔 మా ప్రత్యేక రుచులు · Tasty Burger, Delicious Pizza & Grilled Sandwich'
                 : isDryFruitService
@@ -1632,7 +1702,9 @@ export default function OrderModal({
                     isCctvCameraService ||
                     isTempCarDriverService ||
                     isCabAttachmentService ||
-                    isOwnerToOwnerCarService
+                    isOwnerToOwnerCarService ||
+                    isWeddingMandapService ||
+                    isMosquitoCurtainsService
                       ? 'బుకింగ్ సిద్ధమైంది! (Booking Ready)'
                       : 'ఆర్డర్ నమోదైంది! (Order Ready)'}
                   </h3>
@@ -3994,6 +4066,156 @@ export default function OrderModal({
                     />
                   </label>
                 </>
+              ) : isWeddingMandapService ? (
+                <>
+                  <div className="rounded-xl border border-amber-200 bg-[#fff3cd]/70 p-3 text-xs text-[#78350f]">
+                    <p className="font-bold text-[#856404]">
+                      గ్రాండ్ వెడ్డింగ్ &amp; ఈవెంట్ సెట్టింగ్స్ — మండప అలంకరణ, రిసెప్షన్ స్టేజ్ డిజైన్స్ &amp; పూర్తి ఈవెంట్ మేనేజ్మెంట్.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన ఈవెంట్ సర్వీస్ ఎంచుకోండి (Tap to Select or Edit Below) *
+                    </span>
+                    <div className="grid gap-1.5">
+                      {WEDDING_MANDAP_SERVICES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item.title);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item.title)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#b8860b] text-white'
+                                : 'border border-amber-200 bg-white text-slate-800 hover:bg-amber-50'
+                            }`}
+                          >
+                            {active ? `✔ ${item.title}` : item.title}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="wedding-mandap-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. వేడుక తేదీ (Event Date) *
+                    <input
+                      required
+                      type="date"
+                      name="pickup_date"
+                      value={form.pickup_date}
+                      onChange={update}
+                      data-testid="wedding-mandap-date-input"
+                      className={inputClass}
+                    />
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. ఫంక్షన్ హాల్ / వేదిక చిరునామా (Venue / Function Hall Address) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఉదా: ఫంక్షన్ హాల్ పేరు, వనస్థలిపురం / ఎల్.బి. నగర్, హైదరాబాద్"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
+              ) : isMosquitoCurtainsService ? (
+                <>
+                  <div className="rounded-xl border border-[#81c784] bg-[#e8f5e9]/70 p-3 text-xs text-[#1b5e20]">
+                    <p className="font-bold">
+                      ఇంటి తలుపులకు మాగ్నెటిక్ మస్కిటో డోర్ కర్టెన్స్ — ఇంటి వద్దకే వచ్చి కొలతలు తీసుకుని ఫిట్టింగ్ చేసే టెక్నీషియన్ సౌకర్యం.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      3. కావాల్సిన ప్రత్యేకతలు ఎంచుకోండి &amp; తలుపుల సంఖ్య రాయండి *
+                    </span>
+                    <div className="grid gap-1.5">
+                      {MOSQUITO_CURTAINS_FEATURES.map((item) => {
+                        const active = form.items_list
+                          .split(',')
+                          .map((s) => s.trim())
+                          .includes(item);
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => toggleModatiMuddaItem(item)}
+                            className={`rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#1b5e20] text-white'
+                                : 'border border-emerald-200 bg-white text-slate-800 hover:bg-emerald-50'
+                            }`}
+                          >
+                            {active ? `✔ ${item}` : item}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      required
+                      rows={2}
+                      name="items_list"
+                      value={form.items_list}
+                      onChange={update}
+                      placeholder={activeCategoryObj.itemsPlaceholder}
+                      data-testid="mosquito-curtains-items-input"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    4. టెక్నీషియన్ రావాల్సిన సమయం (Preferred Visit Time) *
+                    <select
+                      name="time_slot"
+                      value={form.time_slot}
+                      onChange={update}
+                      data-testid="mosquito-curtains-time-slot"
+                      className={inputClass}
+                    >
+                      {SALON_TIME_SLOTS.map((slot) => (
+                        <option key={slot} value={slot}>
+                          {slot}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-xs font-semibold text-slate-700">
+                    5. పూర్తి ఇంటి అడ్రస్ (Home Address / Landmark) *
+                    <textarea
+                      required
+                      rows={2}
+                      name="delivery_address"
+                      value={form.delivery_address}
+                      onChange={update}
+                      placeholder="ఇంటి నంబర్, కాలనీ, ల్యాండ్‌మార్క్, వనస్థలిపురం"
+                      data-testid="order-delivery-address"
+                      className={inputClass}
+                    />
+                  </label>
+                </>
               ) : isSpecialFoodMenuService ? (
                 <>
                   <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3 text-xs text-orange-950">
@@ -4332,6 +4554,10 @@ export default function OrderModal({
                     ? '🚕 WhatsApp లో క్యాబ్ అటాచ్ చేయండి'
                     : isOwnerToOwnerCarService
                     ? '🤝 WhatsApp లో కార్ డీల్ సంప్రదించండి'
+                    : isWeddingMandapService
+                    ? 'WhatsApp లో ఈవెంట్ బుక్ చేయండి'
+                    : isMosquitoCurtainsService
+                    ? 'WhatsApp లో కర్టెన్ & టెక్నీషియన్ బుక్ చేయండి'
                     : isSpecialFoodMenuService
                     ? '🍔 WhatsApp లో ఆర్డర్ చేయండి'
                     : isSalonService

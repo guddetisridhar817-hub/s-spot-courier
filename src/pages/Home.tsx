@@ -36,6 +36,7 @@ import LocationPinModal from '@/src/components/LocationPinModal';
 import type {MapCoords} from '@/src/components/LocationPinModal';
 import MedicalAppointmentCard from '@/src/components/MedicalAppointmentCard';
 import ModatiMuddaCard from '@/src/components/ModatiMuddaCard';
+import MosquitoCurtainsCard from '@/src/components/MosquitoCurtainsCard';
 import OrderModal from '@/src/components/OrderModal';
 import OwnerToOwnerCarCard from '@/src/components/OwnerToOwnerCarCard';
 import PackersMoversCard from '@/src/components/PackersMoversCard';
@@ -49,6 +50,7 @@ import TechnicianRatingCard from '@/src/components/TechnicianRatingCard';
 import TelanganaSnacksCard from '@/src/components/TelanganaSnacksCard';
 import TempCarDriverCard from '@/src/components/TempCarDriverCard';
 import TrustHighlightsBox from '@/src/components/TrustHighlightsBox';
+import WeddingMandapEventsCard from '@/src/components/WeddingMandapEventsCard';
 import WeldingTechnicianCard from '@/src/components/WeldingTechnicianCard';
 import {
   API,
@@ -123,6 +125,8 @@ const SPOTLIGHT_SERVICE_IDS = new Set([
   'temp-car-driver',
   'cab-attachment-service',
   'owner-to-owner-car',
+  'wedding-mandap-events',
+  'mosquito-door-curtains',
   'special-food-menu',
 ]);
 
@@ -446,7 +450,7 @@ export default function Home() {
                   data-testid="service-section-filters"
                 >
                   {[
-                    {id: 'all', label: 'అన్నీ (All 51)'},
+                    {id: 'all', label: 'అన్నీ (All 53)'},
                     {id: 'daily-food', label: 'ఫుడ్ & సరుకులు'},
                     {id: 'dry-fruits', label: 'డ్రై ఫ్రూట్స్'},
                     {id: 'non-veg', label: 'నాన్వెజ్'},
@@ -753,6 +757,22 @@ export default function Home() {
                             const target =
                               expressServices.find((s) => s.id === 'owner-to-owner-car') || null;
                             setPreselectedModalItems(selectedDeal);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <WeddingMandapEventsCard
+                          onBookOrder={(selectedServices) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'wedding-mandap-events') || null;
+                            setPreselectedModalItems(selectedServices);
+                            setSelectedCategory(target);
+                          }}
+                        />
+                        <MosquitoCurtainsCard
+                          onBookOrder={(selectedFeatures) => {
+                            const target =
+                              expressServices.find((s) => s.id === 'mosquito-door-curtains') || null;
+                            setPreselectedModalItems(selectedFeatures);
                             setSelectedCategory(target);
                           }}
                         />
