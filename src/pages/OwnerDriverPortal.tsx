@@ -12,17 +12,21 @@ import {
   Mail,
   MapPin,
   Navigation,
+  PackagePlus,
   RefreshCw,
   ShieldCheck,
   UserPlus,
   X,
 } from 'lucide-react';
 import {Footer, Nav} from '@/src/components/Chrome';
+import {SmartLangInput} from '@/src/components/SmartLangInput';
 import {useAuth} from '@/src/context/AuthContext';
-import {API, BUSINESS_INFO, STATUS_LABELS} from '@/src/site';
+import {useLanguage} from '@/src/context/LanguageContext';
+import type {AppLanguage} from '@/src/context/LanguageContext';
+import {API, BUSINESS_INFO, STATUS_LABELS, playOrderRingTone} from '@/src/site';
 import {compressImageFileToDataUrl, getSafeImageDataUrl} from '@/src/utils/imageUpload';
 
-type TabKey = 'riderReg' | 'riderLogin' | 'adminPanel';
+type TabKey = 'riderReg' | 'riderLogin' | 'custBook' | 'adminPanel';
 
 interface RiderOrder {
   id: string;
@@ -53,13 +57,259 @@ interface AdminRiderItem {
   created_at: string;
 }
 
-const ZONE_OPTIONS = Array.from(
-  new Set([
-    ...BUSINESS_INFO.areas,
-    'Dilshuknagar',
-    'Uppal',
-  ])
-);
+const ZONE_OPTIONS = Array.from(new Set([...BUSINESS_INFO.areas, 'Dilshuknagar', 'Uppal']));
+
+const ZONE_LABELS: Record<string, Record<AppLanguage, string>> = {
+  Vanasthalipuram: {te: 'వనస్థలిపురం (Vanasthalipuram)', en: 'Vanasthalipuram'},
+  'LB Nagar': {te: 'ఎల్బీ నగర్ (LB Nagar)', en: 'LB Nagar'},
+  Nagole: {te: 'నాగోల్ (Nagole)', en: 'Nagole'},
+  Hayathnagar: {te: 'హయత్‌నగర్ (Hayathnagar)', en: 'Hayathnagar'},
+  'BN Reddy Nagar': {te: 'బి.ఎన్. రెడ్డి నగర్ (BN Reddy Nagar)', en: 'BN Reddy Nagar'},
+  Turkayamjal: {te: 'తుర్కయాంజాల్ (Turkayamjal)', en: 'Turkayamjal'},
+  Dilshuknagar: {te: 'దిల్సుఖ్నగర్ (Dilshuknagar)', en: 'Dilshuknagar'},
+  Uppal: {te: 'ఉప్పల్ (Uppal)', en: 'Uppal'},
+};
+
+const VEHICLE_OPTIONS: Array<{value: string; te: string; en: string}> = [
+  {value: 'Two-Wheeler (Petrol)', te: 'టూ-వీలర్ (పెట్రోల్)', en: 'Two-Wheeler (Petrol)'},
+  {value: 'Two-Wheeler (EV)', te: 'టూ-వీలర్ (ఎలక్ట్రిక్ EV)', en: 'Two-Wheeler (EV)'},
+  {value: 'Delivery Boy Cycle', te: 'డెలివరీ సైకిల్', en: 'Delivery Cycle'},
+];
+
+const SHIFT_OPTIONS: Array<{value: string; te: string; en: string}> = [
+  {value: 'Full day (6 AM – 10 PM)', te: 'ఫుల్ డే (ఉదయం 6 – రాత్రి 10)', en: 'Full day (6 AM – 10 PM)'},
+  {value: 'Morning Shift', te: 'ఉదయం షిఫ్ట్', en: 'Morning Shift'},
+  {value: 'Evening Shift', te: 'సాయంత్రం షిఫ్ట్', en: 'Evening Shift'},
+];
+
+const LANG_DATA: Record<
+  AppLanguage,
+  {
+    typingHint: string;
+    tab1: string;
+    tab2: string;
+    tab4: string;
+    tab3: string;
+    regTitle: string;
+    lblFullName: string;
+    phFullName: string;
+    lblMobile: string;
+    phMobile: string;
+    lblPass: string;
+    phPass: string;
+    lblZone: string;
+    lblVehicle: string;
+    lblLic: string;
+    lblAadhaar: string;
+    lblVehImg: string;
+    lblShift: string;
+    btnSubmit: string;
+    btnSubmitting: string;
+    regSuccessTitle: string;
+    regSuccessNote: string;
+    loginTitle: string;
+    lblLogPhone: string;
+    phLogPhone: string;
+    lblLogPass: string;
+    phLogPass: string;
+    btnLogin: string;
+    btnLoggingIn: string;
+    welcomePrefix: string;
+    riderIdLabel: string;
+    statusLabel: string;
+    refreshOrders: string;
+    openFullBoard: string;
+    logout: string;
+    ordersTitle: string;
+    noOrders: string;
+    acceptOrder: string;
+    myOrdersTitle: string;
+    custTitle: string;
+    lblCName: string;
+    phCName: string;
+    lblCPhone: string;
+    phCPhone: string;
+    lblPickup: string;
+    phPickup: string;
+    lblDrop: string;
+    phDrop: string;
+    lblCDetails: string;
+    phCDetails: string;
+    termsConfirm: string;
+    btnBook: string;
+    btnBooking: string;
+    bookSuccessTitle: string;
+    adminTitle: string;
+    adminLogTitle: string;
+    adminSetupTitle: string;
+    adminLogDesc: string;
+    adminSetupDesc: string;
+    btnAdminLog: string;
+    btnAdminSetup: string;
+    adminVerifyHint: string;
+    noApps: string;
+    th1: string;
+    th2: string;
+    th3: string;
+    th4: string;
+    th5: string;
+    th6: string;
+    approveBtn: string;
+    rejectBtn: string;
+  }
+> = {
+  te: {
+    typingHint:
+      '⌨️ తెలుగు టైపింగ్ ఆన్లో ఉంది: బాక్స్లో ఇంగ్లీష్ అక్షరాలతో టైప్ చేసి Space నొక్కితే తెలుగులోకి మారుతుంది.',
+    tab1: '📝 రైడర్ రిజిస్ట్రేషన్',
+    tab2: '🔑 రైడర్ లాగిన్',
+    tab4: '📦 పార్సెల్ బుకింగ్',
+    tab3: '🛡️ అడ్మిన్ పోర్టల్',
+    regTitle: 'SSPART COURIER - రైడర్ అప్లికేషన్',
+    lblFullName: 'పూర్తి పేరు *',
+    phFullName: 'మీ పూర్తి పేరు రాయండి (ఉదా: ramesh అని టైప్ చేసి స్పేస్ నొక్కండి)',
+    lblMobile: 'మొబైల్ నెంబర్ *',
+    phMobile: '10 అంకెల మొబైల్ నెంబర్',
+    lblPass: 'పాస్వర్డ్ సృష్టించండి *',
+    phPass: 'లాగిన్ పాస్వర్డ్ ఇవ్వండి (min 6)',
+    lblZone: 'డెలివరీ జోన్ *',
+    lblVehicle: 'బండి రకం *',
+    lblLic: 'డ్రైవింగ్ లైసెన్స్ నెంబర్ *',
+    lblAadhaar: 'ఆధార్ కార్డ్ ఫోటో అప్లోడ్ చేయండి *',
+    lblVehImg: 'బండి ఫోటో అప్లోడ్ చేయండి *',
+    lblShift: 'షిఫ్ట్ సమయం',
+    btnSubmit: 'రైడర్ అప్లికేషన్ సమర్పించండి ↗',
+    btnSubmitting: 'సబ్మిట్ అవుతోంది…',
+    regSuccessTitle: 'రిజిస్ట్రేషన్ విజయవంతమైంది!',
+    regSuccessNote:
+      'అడ్మిన్ మీ ఆధార్ & బండి ఫోటోను పరిశీలించి అప్రూవల్ ఇచ్చిన తర్వాత మీరు మీ ఫోన్ నెంబర్ మరియు పాస్వర్డ్‌తో లాగిన్ కావచ్చు.',
+    loginTitle: '🔑 రైడర్ లాగిన్ (మొబైల్ నెంబర్ & పాస్వర్డ్)',
+    lblLogPhone: 'మొబైల్ నెంబర్ *',
+    phLogPhone: 'మీ మొబైల్ నెంబర్ ఎంటర్ చేయండి',
+    lblLogPass: 'పాస్వర్డ్ *',
+    phLogPass: 'మీ పాస్వర్డ్ ఎంటర్ చేయండి',
+    btnLogin: 'లాగిన్ అవ్వండి',
+    btnLoggingIn: 'లాగిన్ అవుతోంది…',
+    welcomePrefix: 'స్వాగతం,',
+    riderIdLabel: 'డ్రైవర్ ID:',
+    statusLabel: '● ఆన్లైన్ - డెలివరీల కోసం సిద్ధంగా ఉన్నారు',
+    refreshOrders: 'ఆర్డర్లు రిఫ్రెష్',
+    openFullBoard: 'పూర్తి రైడర్ బోర్డు ఓపెన్',
+    logout: 'లాగ్ అవుట్',
+    ordersTitle: '📥 డెలివరీ ఆర్డర్లు',
+    noOrders: 'ప్రస్తుతం కొత్త ఆర్డర్లు ఏవీ లేవు.',
+    acceptOrder: 'ఆర్డర్ తీసుకోండి (Accept)',
+    myOrdersTitle: '✅ నా డెలివరీలు',
+    custTitle: '📦 కస్టమర్ పార్సెల్ బుకింగ్',
+    lblCName: 'కస్టమర్ పేరు *',
+    phCName: 'మీ పేరు రాయండి (ఉదా: ramesh + Space)',
+    lblCPhone: 'మొబైల్ నెంబర్ *',
+    phCPhone: '10-అంకెల నెంబర్',
+    lblPickup: 'పికప్ అడ్రస్ *',
+    phPickup: 'పార్సెల్ ఎక్కడ నుండి తీసుకోవాలి?',
+    lblDrop: 'డ్రాప్ అడ్రస్ *',
+    phDrop: 'పార్సెల్ ఎక్కడికి చేర్చాలి?',
+    lblCDetails: 'పార్సెల్ వివరాలు',
+    phCDetails: 'ఉదా: డాక్యుమెంట్స్ / ఫుడ్ బాక్స్ / 2kg బ్యాగ్',
+    termsConfirm: 'ఈ పార్సెల్‌లో నిషేధిత వస్తువులు లేవని ధృవీకరిస్తున్నాను.',
+    btnBook: '🚀 పార్సెల్ బుక్ చేయండి',
+    btnBooking: 'బుకింగ్ అవుతోంది…',
+    bookSuccessTitle: '🎉 పార్సెల్ బుక్ చేయబడింది!',
+    adminTitle: '🛡️ అడ్మిన్ డాష్బోర్డ్ - రైడర్ వెరిఫికేషన్',
+    adminLogTitle: '🔒 ఓనర్ అడ్మిన్ లాగిన్',
+    adminSetupTitle: '🔒 ఓనర్ అడ్మిన్ మొదటిసారి సెటప్',
+    adminLogDesc:
+      'ఈ ప్యానెల్ కేవలం మీకు (ఓనర్) మాత్రమే చెందుతుంది. మీ అడ్మిన్ ఇమెయిల్ & పాస్వర్డ్ ఎంటర్ చేయండి.',
+    adminSetupDesc:
+      'ఈ ప్యానెల్ కేవలం మీకు (ఓనర్) మాత్రమే చెందుతుంది. మీ ఇమెయిల్ మరియు పాస్వర్డ్‌ను సెట్ చేయండి.',
+    btnAdminLog: 'అడ్మిన్ లాగిన్',
+    btnAdminSetup: 'అడ్మిన్ ఖాతా సెట్ చేసి లాగిన్ అవ్వండి',
+    adminVerifyHint: 'డ్రైవర్లు అప్లోడ్ చేసిన ఆధార్ మరియు బండి ఫోటోలను పరిశీలించి అప్రూవల్ ఇవ్వండి.',
+    noApps: 'రైడర్ అప్లికేషన్స్ ఏవీ లేవు.',
+    th1: 'రైడర్ వివరాలు',
+    th2: 'లైసెన్స్ / జోన్',
+    th3: 'ఆధార్',
+    th4: 'బండి',
+    th5: 'స్టేటస్',
+    th6: 'చర్య',
+    approveBtn: 'అప్రూవ్ చేయి',
+    rejectBtn: 'తిరస్కరించు',
+  },
+  en: {
+    typingHint: '⌨️ English Typing Mode is ON: Type directly in English.',
+    tab1: '📝 Rider Registration',
+    tab2: '🔑 Rider Login',
+    tab4: '📦 Book Parcel',
+    tab3: '🛡️ Admin Portal',
+    regTitle: 'SSPART COURIER - Rider Application',
+    lblFullName: 'Full Name *',
+    phFullName: 'Enter your full name in English',
+    lblMobile: 'Mobile Number *',
+    phMobile: '10-digit mobile',
+    lblPass: 'Create Password *',
+    phPass: 'Create login password (min 6)',
+    lblZone: 'Preferred Delivery Zone *',
+    lblVehicle: 'Vehicle Type *',
+    lblLic: 'Driving Licence Number *',
+    lblAadhaar: 'Upload Aadhaar Card Photo *',
+    lblVehImg: 'Upload Vehicle Photo *',
+    lblShift: 'Shift Availability',
+    btnSubmit: 'Submit Rider Application ↗',
+    btnSubmitting: 'Submitting…',
+    regSuccessTitle: 'Registration Successful!',
+    regSuccessNote:
+      'Once the owner reviews your Aadhaar and vehicle photo and approves your account, you can sign in using your mobile number and password.',
+    loginTitle: '🔑 Rider Login (Mobile Number & Password)',
+    lblLogPhone: 'Mobile Number *',
+    phLogPhone: 'Enter your mobile number',
+    lblLogPass: 'Password *',
+    phLogPass: 'Enter your password',
+    btnLogin: 'Login',
+    btnLoggingIn: 'Signing in…',
+    welcomePrefix: 'Welcome,',
+    riderIdLabel: 'Driver ID:',
+    statusLabel: '● Online - Ready for Deliveries',
+    refreshOrders: 'Refresh Orders',
+    openFullBoard: 'Open Full Rider Board',
+    logout: 'Sign out',
+    ordersTitle: '📥 Delivery Orders',
+    noOrders: 'No new delivery orders right now.',
+    acceptOrder: 'Accept Order',
+    myOrdersTitle: '✅ My Deliveries',
+    custTitle: '📦 Customer Parcel Booking',
+    lblCName: 'Customer Name *',
+    phCName: 'Enter your name in English',
+    lblCPhone: 'Mobile Number *',
+    phCPhone: '10-digit mobile number',
+    lblPickup: 'Pickup Address *',
+    phPickup: 'Where to pick up the parcel?',
+    lblDrop: 'Drop Address *',
+    phDrop: 'Where to deliver the parcel?',
+    lblCDetails: 'Parcel Details',
+    phCDetails: 'e.g. Documents / Food box / 2 kg bag',
+    termsConfirm: 'I confirm this parcel contains no restricted or hazardous items.',
+    btnBook: '🚀 Book Parcel Now',
+    btnBooking: 'Booking parcel…',
+    bookSuccessTitle: '🎉 Parcel Booked Successfully!',
+    adminTitle: '🛡️ Admin Dashboard - Rider Verification',
+    adminLogTitle: '🔒 Owner Admin Login',
+    adminSetupTitle: '🔒 First-Time Owner Admin Setup',
+    adminLogDesc: 'This panel is restricted to the owner. Sign in with your staff email and password.',
+    adminSetupDesc: 'Set up your owner email and password to manage rider verification.',
+    btnAdminLog: 'Admin Login',
+    btnAdminSetup: 'Create Owner Admin & Sign In',
+    adminVerifyHint: 'Review uploaded Aadhaar and vehicle photos before approving riders.',
+    noApps: 'No applications found.',
+    th1: 'Rider Details',
+    th2: 'License / Zone',
+    th3: 'Aadhaar',
+    th4: 'Vehicle',
+    th5: 'Status',
+    th6: 'Action',
+    approveBtn: 'Approve',
+    rejectBtn: 'Reject',
+  },
+};
 
 export default function OwnerDriverPortal() {
   const {
@@ -73,6 +323,8 @@ export default function OwnerDriverPortal() {
     logoutRider,
   } = useAuth();
 
+  const {lang} = useLanguage();
+  const t = LANG_DATA[lang];
   const [activeTab, setActiveTab] = useState<TabKey>('riderReg');
 
   // 1. Registration form state
@@ -113,6 +365,71 @@ export default function OwnerDriverPortal() {
   const [adminError, setAdminError] = useState('');
   const [zoomPhoto, setZoomPhoto] = useState<{title: string; src: string} | null>(null);
 
+  // 4. Customer Parcel Booking state
+  const [cName, setCName] = useState('');
+  const [cPhone, setCPhone] = useState('');
+  const [cPickup, setCPickup] = useState('');
+  const [cDrop, setCDrop] = useState('');
+  const [cDetails, setCDetails] = useState('');
+  const [cTerms, setCTerms] = useState(true);
+  const [bookBusy, setBookBusy] = useState(false);
+  const [bookError, setBookError] = useState('');
+  const [bookSuccess, setBookSuccess] = useState<{tracking_id: string; fare: number | null} | null>(null);
+
+  const handleBookParcel = async (e: FormEvent) => {
+    e.preventDefault();
+    setBookError('');
+    setBookSuccess(null);
+    if (!cTerms) {
+      setBookError(
+        lang === 'te'
+          ? 'నిషేధిత వస్తువులు లేవని దయచేసి టిక్ చేయండి.'
+          : 'Please confirm there are no restricted items.'
+      );
+      return;
+    }
+
+    setBookBusy(true);
+    try {
+      const res = await fetch(`${API}/pickup-requests`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          sender_name: cName.trim(),
+          phone: cPhone.trim(),
+          pickup_location: cPickup.trim(),
+          drop_location: cDrop.trim(),
+          receiver_name: cName.trim(),
+          receiver_phone: cPhone.trim(),
+          item_category: 'Parcel Courier',
+          parcel_weight: 'Up to 5 kg',
+          delivery_option: 'standard',
+          parcel_details: cDetails.trim() || 'Standard parcel delivery',
+          terms_accepted: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setBookError(data.detail || 'Could not submit parcel booking.');
+        return;
+      }
+      playOrderRingTone();
+      setBookSuccess({
+        tracking_id: data.tracking_id,
+        fare: typeof data.fare === 'number' ? data.fare : null,
+      });
+      setCName('');
+      setCPhone('');
+      setCPickup('');
+      setCDrop('');
+      setCDetails('');
+    } catch {
+      setBookError('Could not connect to booking server. Please try again.');
+    } finally {
+      setBookBusy(false);
+    }
+  };
+
   const handlePhotoSelect = async (
     e: ChangeEvent<HTMLInputElement>,
     setter: (dataUrl: string) => void
@@ -128,7 +445,7 @@ export default function OwnerDriverPortal() {
       setter(dataUrl);
     } catch (err) {
       setter('');
-      setRegError(err instanceof Error ? err.message : 'ఫోటో అప్లోడ్ లోపం.');
+      setRegError(err instanceof Error ? err.message : 'Photo upload error.');
     }
   };
 
@@ -161,7 +478,7 @@ export default function OwnerDriverPortal() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setRegError(data.detail || 'రిజిస్ట్రేషన్ విఫలమైంది.');
+        setRegError(data.detail || 'Registration failed.');
         return;
       }
       setRegSuccess({application_id: data.application_id, name: rName});
@@ -172,7 +489,7 @@ export default function OwnerDriverPortal() {
       setAadhaarDataUrl('');
       setVehicleDataUrl('');
     } catch {
-      setRegError('సర్వర్‌తో కనెక్ట్ కాలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.');
+      setRegError('Could not connect to server. Please try again.');
     } finally {
       setRegBusy(false);
     }
@@ -191,14 +508,14 @@ export default function OwnerDriverPortal() {
       }
       const data = await res.json();
       if (!res.ok) {
-        setOrdersError(data.detail || 'ఆర్డర్లు లోడ్ కాలేదు.');
+        setOrdersError(data.detail || 'Could not load orders.');
         return;
       }
       setAvailableOrders(Array.isArray(data.available) ? data.available : []);
       setMyOrders(Array.isArray(data.myOrders) ? data.myOrders : []);
       setOrdersError('');
     } catch {
-      setOrdersError('ఆర్డర్లు లోడ్ చేయడంలో నెట్‌వర్క్ లోపం.');
+      setOrdersError('Network error while loading orders.');
     } finally {
       setOrdersBusy(false);
     }
@@ -227,15 +544,13 @@ export default function OwnerDriverPortal() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setLoginError(
-          data.detail || 'తప్పు మొబైల్ నెంబర్, పాస్వర్డ్ లేదా అడ్మిన్ ఇంకా అప్రూవ్ చేయలేదు!'
-        );
+        setLoginError(data.detail || 'Invalid Login Details or Not Approved Yet!');
         return;
       }
       setRiderSession(data.token, data.rider);
       setLoginPassword('');
     } catch {
-      setLoginError('సర్వర్‌తో కనెక్ట్ కాలేదు. మళ్ళీ ప్రయత్నించండి.');
+      setLoginError('Network error. Please try again.');
     } finally {
       setLoginBusy(false);
     }
@@ -255,13 +570,13 @@ export default function OwnerDriverPortal() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setOrdersError(data.detail || 'ఆర్డర్ తీసుకోవడంలో లోపం జరిగింది.');
+        setOrdersError(data.detail || 'Could not accept order.');
         return;
       }
-      setOrdersNotice(`ఆర్డర్ (${data.tracking_id}) మీ పేరుతో కన్ఫర్మ్ అయింది!`);
+      setOrdersNotice(`Order (${data.tracking_id}) confirmed!`);
       await loadRiderOrders();
     } catch {
-      setOrdersError('నెట్‌వర్క్ లోపం.');
+      setOrdersError('Network error.');
     }
   };
 
@@ -278,13 +593,13 @@ export default function OwnerDriverPortal() {
       }
       const data = await res.json();
       if (!res.ok) {
-        setAdminError(data.detail || 'రైడర్ జాబితా లోడ్ కాలేదు.');
+        setAdminError(data.detail || 'Could not load riders.');
         return;
       }
       setAdminRiders(Array.isArray(data) ? data : []);
       setAdminError('');
     } catch {
-      setAdminError('అడ్మిన్ సర్వర్‌తో కనెక్ట్ కాలేదు.');
+      setAdminError('Could not connect to admin server.');
     } finally {
       setAdminLoading(false);
     }
@@ -340,10 +655,7 @@ export default function OwnerDriverPortal() {
     }
   };
 
-  const approveOrRejectRider = async (
-    riderId: string,
-    status: 'approved' | 'rejected'
-  ) => {
+  const approveOrRejectRider = async (riderId: string, status: 'approved' | 'rejected') => {
     if (!adminToken) return;
     setAdminError('');
     setAdminNotice('');
@@ -362,17 +674,17 @@ export default function OwnerDriverPortal() {
       }
       const data = await res.json();
       if (!res.ok) {
-        setAdminError(data.detail || 'స్టేటస్ అప్డేట్ విఫలమైంది.');
+        setAdminError(data.detail || 'Status update failed.');
         return;
       }
       setAdminNotice(
         status === 'approved'
-          ? `రైడర్ ${data.full_name} అప్రూవ్ చేయబడ్డారు! ID: ${data.application_id}`
-          : `రైడర్ ${data.full_name} తిరస్కరించబడ్డారు.`
+          ? `Approved! ${data.full_name} — ID: ${data.application_id}`
+          : `Rejected: ${data.full_name}`
       );
       await loadAdminRiders();
     } catch {
-      setAdminError('నెట్‌వర్క్ లోపం.');
+      setAdminError('Network error.');
     }
   };
 
@@ -380,65 +692,95 @@ export default function OwnerDriverPortal() {
     <div className="min-h-screen bg-[#f8f9fa] text-[#202124] flex flex-col">
       <Nav />
 
-      {/* Top Portal Tabs */}
+      {/* Portal Navigation Tabs directly below Main Header (Logo + Install App + Language Toggle) */}
       <div
         data-testid="sspart-owner-driver-tabs"
-        className="sticky top-16 z-30 border-b border-slate-800 bg-[#202124] px-3 py-3 shadow-md"
+        className="sticky top-16 z-30 border-b border-slate-800 bg-[#202124] px-3 py-2.5 shadow-md"
       >
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-2.5">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('riderReg')}
             data-testid="sspart-tab-register"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'riderReg'
                 ? 'bg-[#f26822] text-white shadow'
                 : 'bg-[#444] text-white hover:bg-[#5a5a5a]'
             }`}
           >
             <UserPlus size={15} />
-            📝 రైడర్ రిజిస్ట్రేషన్
+            {t.tab1}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('riderLogin')}
             data-testid="sspart-tab-login"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'riderLogin'
                 ? 'bg-[#f26822] text-white shadow'
                 : 'bg-[#444] text-white hover:bg-[#5a5a5a]'
             }`}
           >
             <KeyRound size={15} />
-            🔑 రైడర్ లాగిన్
+            {t.tab2}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('custBook')}
+            data-testid="sspart-tab-book"
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+              activeTab === 'custBook'
+                ? 'bg-[#f26822] text-white shadow'
+                : 'bg-[#444] text-white hover:bg-[#5a5a5a]'
+            }`}
+          >
+            <PackagePlus size={15} />
+            {t.tab4}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('adminPanel')}
             data-testid="sspart-tab-admin"
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
               activeTab === 'adminPanel'
                 ? 'bg-[#f26822] text-white shadow'
                 : 'bg-[#444] text-white hover:bg-[#5a5a5a]'
             }`}
           >
             <ShieldCheck size={15} />
-            🛡️ అడ్మిన్ పోర్టల్
+            {t.tab3}
           </button>
         </div>
       </div>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+        {/* Typing Mode Hint Banner */}
+        <div
+          id="typingModeBanner"
+          data-testid="typing-mode-banner"
+          className={`mb-5 rounded-lg border-l-4 px-3.5 py-2.5 text-xs sm:text-sm font-semibold shadow-xs transition-colors ${
+            lang === 'te'
+              ? 'border-[#2e7d32] bg-[#e8f5e9] text-[#2e7d32]'
+              : 'border-[#1565c0] bg-[#e3f2fd] text-[#1565c0]'
+          }`}
+        >
+          {t.typingHint}
+        </div>
+
         {/* 1. RIDER REGISTRATION */}
         {activeTab === 'riderReg' && (
           <section
             data-testid="sspart-rider-reg-section"
             className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm"
           >
-            <h1 className="border-b-2 border-slate-100 pb-3 font-display text-xl sm:text-2xl font-bold text-[#f26822]">
-              SSPART COURIER - Rider Application
+            <h1
+              data-testid="sspart-reg-heading"
+              className="border-b-2 border-slate-100 pb-3 font-display text-xl sm:text-2xl font-bold text-[#f26822]"
+            >
+              {t.regTitle}
             </h1>
 
             {regSuccess && (
@@ -448,15 +790,13 @@ export default function OwnerDriverPortal() {
               >
                 <div className="flex items-center gap-2 font-bold">
                   <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
-                  <span>రిజిస్ట్రేషన్ విజయవంతమైంది!</span>
+                  <span>{t.regSuccessTitle}</span>
                 </div>
                 <p className="mt-1.5 text-xs sm:text-sm">
-                  దరఖాస్తుదారు: <strong>{regSuccess.name}</strong> · Rider Reference ID:{' '}
+                  <strong>{regSuccess.name}</strong> · Reference ID:{' '}
                   <strong className="font-mono">{regSuccess.application_id}</strong>
                 </p>
-                <p className="mt-1 text-xs text-emerald-800">
-                  అడ్మిన్ మీ ఆధార్ &amp; బండి ఫోటోను పరిశీలించి అప్రూవల్ ఇచ్చిన తర్వాత మీరు మీ ఫోన్ నెంబర్ మరియు పాస్వర్డ్‌తో లాగిన్ కావచ్చు.
-                </p>
+                <p className="mt-1 text-xs text-emerald-800">{t.regSuccessNote}</p>
               </div>
             )}
 
@@ -472,14 +812,14 @@ export default function OwnerDriverPortal() {
             <form onSubmit={handleRegisterRider} className="mt-6 space-y-4">
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                  Full name *
+                  {t.lblFullName}
                 </label>
-                <input
+                <SmartLangInput
                   type="text"
                   required
                   value={rName}
-                  onChange={(e) => setRName(e.target.value)}
-                  placeholder="Your full name"
+                  onValueChange={setRName}
+                  placeholder={t.phFullName}
                   data-testid="sspart-reg-name"
                   className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#f26822] focus:outline-none"
                 />
@@ -488,14 +828,14 @@ export default function OwnerDriverPortal() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    Mobile number *
+                    {t.lblMobile}
                   </label>
                   <input
                     type="tel"
                     required
                     value={rPhone}
                     onChange={(e) => setRPhone(e.target.value)}
-                    placeholder="10-digit mobile"
+                    placeholder={t.phMobile}
                     data-testid="sspart-reg-phone"
                     className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:border-[#f26822] focus:outline-none"
                   />
@@ -503,7 +843,7 @@ export default function OwnerDriverPortal() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    🔒 Create Password *
+                    {t.lblPass}
                   </label>
                   <input
                     type="password"
@@ -511,7 +851,7 @@ export default function OwnerDriverPortal() {
                     minLength={6}
                     value={rPassword}
                     onChange={(e) => setRPassword(e.target.value)}
-                    placeholder="లాగిన్ పాస్వర్డ్ ఇవ్వండి (min 6)"
+                    placeholder={t.phPass}
                     data-testid="sspart-reg-password"
                     className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#f26822] focus:outline-none"
                   />
@@ -521,7 +861,7 @@ export default function OwnerDriverPortal() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    Preferred delivery zone *
+                    {t.lblZone}
                   </label>
                   <select
                     value={rZone}
@@ -530,7 +870,7 @@ export default function OwnerDriverPortal() {
                   >
                     {ZONE_OPTIONS.map((z) => (
                       <option key={z} value={z}>
-                        {z}
+                        {ZONE_LABELS[z]?.[lang] || z}
                       </option>
                     ))}
                   </select>
@@ -538,16 +878,18 @@ export default function OwnerDriverPortal() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    Vehicle type *
+                    {t.lblVehicle}
                   </label>
                   <select
                     value={rVehicleType}
                     onChange={(e) => setRVehicleType(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#f26822] focus:outline-none"
                   >
-                    <option value="Two-Wheeler (Petrol)">Two-Wheeler (Petrol)</option>
-                    <option value="Two-Wheeler (EV)">Two-Wheeler (EV)</option>
-                    <option value="Delivery Boy Cycle">Delivery Boy Cycle</option>
+                    {VEHICLE_OPTIONS.map((v) => (
+                      <option key={v.value} value={v.value}>
+                        {lang === 'te' ? v.te : v.en}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -555,7 +897,7 @@ export default function OwnerDriverPortal() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    Driving licence number
+                    {t.lblLic}
                   </label>
                   <input
                     type="text"
@@ -570,16 +912,18 @@ export default function OwnerDriverPortal() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    Shift availability
+                    {t.lblShift}
                   </label>
                   <select
                     value={rShift}
                     onChange={(e) => setRShift(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#f26822] focus:outline-none"
                   >
-                    <option value="Full day (6 AM – 10 PM)">Full day (6 AM – 10 PM)</option>
-                    <option value="Morning Shift">Morning Shift</option>
-                    <option value="Evening Shift">Evening Shift</option>
+                    {SHIFT_OPTIONS.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {lang === 'te' ? s.te : s.en}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -587,7 +931,7 @@ export default function OwnerDriverPortal() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                   <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    📄 ఆధార్ కార్డ్ ఫోటో అప్లోడ్ చేయండి *
+                    {t.lblAadhaar}
                   </label>
                   <input
                     type="file"
@@ -608,7 +952,7 @@ export default function OwnerDriverPortal() {
 
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                   <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                    🏍️ బండి ఫోటో అప్లోడ్ చేయండి *
+                    {t.lblVehImg}
                   </label>
                   <input
                     type="file"
@@ -634,7 +978,7 @@ export default function OwnerDriverPortal() {
                 data-testid="sspart-reg-submit"
                 className="w-full rounded-lg bg-[#f26822] py-3.5 text-sm sm:text-base font-bold text-white shadow-md shadow-[#f26822]/25 transition-colors hover:bg-[#d95719] disabled:opacity-60 cursor-pointer"
               >
-                {regBusy ? 'సబ్మిట్ అవుతోంది…' : 'Submit rider application ↗'}
+                {regBusy ? t.btnSubmitting : t.btnSubmit}
               </button>
             </form>
           </section>
@@ -649,7 +993,7 @@ export default function OwnerDriverPortal() {
             {!riderToken || !riderProfile ? (
               <div>
                 <h2 className="border-b-2 border-slate-100 pb-3 font-display text-xl sm:text-2xl font-bold text-[#f26822]">
-                  🔑 రైడర్ పాస్వర్డ్ లాగిన్
+                  {t.loginTitle}
                 </h2>
 
                 {loginError && (
@@ -664,14 +1008,14 @@ export default function OwnerDriverPortal() {
                 <form onSubmit={handleRiderLogin} className="mt-5 space-y-4">
                   <div>
                     <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                      మొబైల్ నెంబర్
+                      {t.lblLogPhone}
                     </label>
                     <input
                       type="tel"
                       required
                       value={loginPhone}
                       onChange={(e) => setLoginPhone(e.target.value)}
-                      placeholder="మీ మొబైల్ నెంబర్ ఎంటర్ చేయండి"
+                      placeholder={t.phLogPhone}
                       data-testid="sspart-login-phone"
                       className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:border-[#f26822] focus:outline-none"
                     />
@@ -679,14 +1023,14 @@ export default function OwnerDriverPortal() {
 
                   <div>
                     <label className="mb-1.5 block text-sm font-semibold text-slate-800">
-                      పాస్వర్డ్
+                      {t.lblLogPass}
                     </label>
                     <input
                       type="password"
                       required
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
-                      placeholder="మీ పాస్వర్డ్ ఎంటర్ చేయండి"
+                      placeholder={t.phLogPass}
                       data-testid="sspart-login-password"
                       className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#f26822] focus:outline-none"
                     />
@@ -698,7 +1042,7 @@ export default function OwnerDriverPortal() {
                     data-testid="sspart-login-submit"
                     className="w-full rounded-lg bg-[#f26822] py-3.5 text-sm sm:text-base font-bold text-white shadow-md shadow-[#f26822]/25 transition-colors hover:bg-[#d95719] disabled:opacity-60 cursor-pointer"
                   >
-                    {loginBusy ? 'లాగిన్ అవుతోంది…' : 'లాగిన్ అవ్వండి'}
+                    {loginBusy ? t.btnLoggingIn : t.btnLogin}
                   </button>
                 </form>
               </div>
@@ -706,17 +1050,16 @@ export default function OwnerDriverPortal() {
               <div data-testid="sspart-rider-dashboard">
                 <div className="rounded-xl bg-[#e8f0fe] p-5 text-center">
                   <h2 className="font-display text-xl font-bold text-[#f26822]">
-                    స్వాగతం, {riderProfile.full_name}
+                    {t.welcomePrefix} {riderProfile.full_name}
                   </h2>
                   <p className="mt-1 text-sm">
-                    <strong>రైడర్ ID:</strong>{' '}
+                    <strong>{t.riderIdLabel}</strong>{' '}
                     <span className="font-mono font-bold text-[#28a745]">
                       {riderProfile.application_id}
                     </span>
                   </p>
-                  <p className="mt-1 text-sm">
-                    స్టేటస్:{' '}
-                    <span className="font-bold text-emerald-700">Online &amp; Ready</span>
+                  <p className="mt-1.5 text-sm font-bold text-emerald-700">
+                    {t.statusLabel}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     <button
@@ -726,14 +1069,14 @@ export default function OwnerDriverPortal() {
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
                     >
                       <RefreshCw size={13} className={ordersBusy ? 'animate-spin' : ''} />
-                      ఆర్డర్లు రిఫ్రెష్
+                      {t.refreshOrders}
                     </button>
                     <Link
                       to="/rider"
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#f26822] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#d95719]"
                     >
                       <Bike size={13} />
-                      పూర్తి రైడర్ బోర్డు ఓపెన్
+                      {t.openFullBoard}
                     </Link>
                     <button
                       type="button"
@@ -741,7 +1084,7 @@ export default function OwnerDriverPortal() {
                       className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
                     >
                       <LogOut size={13} />
-                      లాగ్ అవుట్
+                      {t.logout}
                     </button>
                   </div>
                 </div>
@@ -759,12 +1102,12 @@ export default function OwnerDriverPortal() {
                 )}
 
                 <h3 className="mt-6 text-base font-bold text-slate-900">
-                  📥 డెలివరీ ఆర్డర్లు ({availableOrders.length})
+                  {t.ordersTitle} ({availableOrders.length})
                 </h3>
                 <div className="mt-3 space-y-3">
                   {availableOrders.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500">
-                      ప్రస్తుతం కొత్త ఆర్డర్లు ఏవీ లేవు.
+                      {t.noOrders}
                     </p>
                   ) : (
                     availableOrders.map((order) => (
@@ -781,31 +1124,25 @@ export default function OwnerDriverPortal() {
                           </span>
                         </div>
                         <p className="mt-1 text-sm font-bold text-slate-900">
-                          కస్టమర్: {order.sender_name} ({order.phone})
+                          {order.sender_name} ({order.phone})
                         </p>
                         <div className="mt-2 space-y-1 text-xs text-slate-700">
                           <p className="flex items-start gap-1.5">
                             <MapPin size={13} className="mt-0.5 text-[#f26822] shrink-0" />
-                            <span>
-                              <strong>పికప్:</strong> {order.pickup_location}
-                            </span>
+                            <span>{order.pickup_location}</span>
                           </p>
                           <p className="flex items-start gap-1.5">
                             <Navigation size={13} className="mt-0.5 text-emerald-600 shrink-0" />
-                            <span>
-                              <strong>డ్రాప్:</strong> {order.drop_location}
-                            </span>
+                            <span>{order.drop_location}</span>
                           </p>
-                          <p>
-                            <strong>వివరాలు:</strong> {order.parcel_details}
-                          </p>
+                          <p>{order.parcel_details}</p>
                         </div>
                         <button
                           type="button"
                           onClick={() => acceptOrder(order.id)}
                           className="mt-3 rounded-lg bg-[#28a745] px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 cursor-pointer"
                         >
-                          ఆర్డర్ తీసుకోండి (Accept)
+                          {t.acceptOrder}
                         </button>
                       </div>
                     ))
@@ -815,7 +1152,7 @@ export default function OwnerDriverPortal() {
                 {myOrders.length > 0 && (
                   <div className="mt-6 border-t border-slate-200 pt-5">
                     <h4 className="text-sm font-bold text-slate-900">
-                      ✅ నా డెలివరీలు ({myOrders.length})
+                      {t.myOrdersTitle} ({myOrders.length})
                     </h4>
                     <div className="mt-2.5 space-y-2.5">
                       {myOrders.map((o) => (
@@ -842,7 +1179,152 @@ export default function OwnerDriverPortal() {
           </section>
         )}
 
-        {/* 3. OWNER ADMIN PORTAL */}
+        {/* 3. CUSTOMER PARCEL BOOKING */}
+        {activeTab === 'custBook' && (
+          <section
+            data-testid="sspart-cust-book-section"
+            className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm"
+          >
+            <h2 className="border-b-2 border-slate-100 pb-3 font-display text-xl sm:text-2xl font-bold text-[#f26822]">
+              {t.custTitle}
+            </h2>
+
+            {bookSuccess && (
+              <div
+                data-testid="sspart-cust-book-success"
+                className="mt-5 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900"
+              >
+                <div className="flex items-center gap-2 font-bold">
+                  <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
+                  <span>{t.bookSuccessTitle}</span>
+                </div>
+                <p className="mt-1.5 text-xs sm:text-sm">
+                  Tracking ID:{' '}
+                  <strong className="font-mono text-emerald-950">{bookSuccess.tracking_id}</strong>
+                  {bookSuccess.fare !== null && (
+                    <span className="ml-2 font-mono font-bold text-[#f26822]">
+                      · ₹{bookSuccess.fare}
+                    </span>
+                  )}
+                </p>
+                <Link
+                  to={`/track?id=${bookSuccess.tracking_id}`}
+                  className="mt-2 inline-block text-xs font-bold text-[#f26822] hover:underline"
+                >
+                  {lang === 'te' ? 'పార్సెల్ ట్రాక్ చేయండి →' : 'Track Parcel →'}
+                </Link>
+              </div>
+            )}
+
+            {bookError && (
+              <p
+                data-testid="sspart-cust-book-error"
+                className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs sm:text-sm font-semibold text-red-700"
+              >
+                {bookError}
+              </p>
+            )}
+
+            <form onSubmit={handleBookParcel} className="mt-5 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    {t.lblCName}
+                  </label>
+                  <SmartLangInput
+                    type="text"
+                    required
+                    value={cName}
+                    onValueChange={setCName}
+                    placeholder={t.phCName}
+                    data-testid="sspart-book-name"
+                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#28a745] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                    {t.lblCPhone}
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={cPhone}
+                    onChange={(e) => setCPhone(e.target.value)}
+                    placeholder={t.phCPhone}
+                    data-testid="sspart-book-phone"
+                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono focus:border-[#28a745] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  {t.lblPickup}
+                </label>
+                <SmartLangInput
+                  type="text"
+                  required
+                  value={cPickup}
+                  onValueChange={setCPickup}
+                  placeholder={t.phPickup}
+                  data-testid="sspart-book-pickup"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#28a745] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  {t.lblDrop}
+                </label>
+                <SmartLangInput
+                  type="text"
+                  required
+                  value={cDrop}
+                  onValueChange={setCDrop}
+                  placeholder={t.phDrop}
+                  data-testid="sspart-book-drop"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#28a745] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-800">
+                  {t.lblCDetails}
+                </label>
+                <SmartLangInput
+                  type="text"
+                  value={cDetails}
+                  onValueChange={setCDetails}
+                  placeholder={t.phCDetails}
+                  data-testid="sspart-book-details"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#28a745] focus:outline-none"
+                />
+              </div>
+
+              <label className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={cTerms}
+                  onChange={(e) => setCTerms(e.target.checked)}
+                  className="mt-0.5 accent-[#28a745]"
+                />
+                <span>{t.termsConfirm}</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={bookBusy}
+                data-testid="sspart-book-submit"
+                className="w-full rounded-lg bg-[#28a745] py-3.5 text-sm sm:text-base font-bold text-white shadow-md shadow-[#28a745]/25 transition-colors hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+              >
+                {bookBusy ? t.btnBooking : t.btnBook}
+              </button>
+            </form>
+          </section>
+        )}
+
+        {/* 4. OWNER ADMIN PORTAL */}
         {activeTab === 'adminPanel' && (
           <section
             data-testid="sspart-admin-panel-section"
@@ -850,17 +1332,28 @@ export default function OwnerDriverPortal() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#f26822]">
-                🛡️ అడ్మిన్ డాష్బోర్డ్ - రైడర్ వెరిఫికేషన్
+                {t.adminTitle}
               </h2>
               {adminToken && (
-                <button
-                  type="button"
-                  onClick={loadAdminRiders}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                >
-                  <RefreshCw size={13} className={adminLoading ? 'animate-spin' : ''} />
-                  Refresh
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={loadAdminRiders}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  >
+                    <RefreshCw size={13} className={adminLoading ? 'animate-spin' : ''} />
+                    Refresh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={logoutAdmin}
+                    data-testid="sspart-admin-logout-btn"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer"
+                  >
+                    <LogOut size={13} />
+                    {t.logout}
+                  </button>
+                </div>
               )}
             </div>
 
@@ -868,16 +1361,10 @@ export default function OwnerDriverPortal() {
               <div className="mt-5 rounded-xl border border-amber-200 bg-[#fff3cd] p-5 text-center">
                 <div className="inline-flex items-center gap-1.5 text-base font-bold text-[#856404]">
                   <Lock size={17} />
-                  <span>
-                    {adminNeedsSetup
-                      ? 'ఓనర్ అడ్మిన్ మొదటిసారి సెటప్ (Setup Owner Admin)'
-                      : '🔒 ఓనర్ అడ్మిన్ లాగిన్'}
-                  </span>
+                  <span>{adminNeedsSetup ? t.adminSetupTitle : t.adminLogTitle}</span>
                 </div>
                 <p className="mt-1.5 text-xs sm:text-sm text-slate-700">
-                  {adminNeedsSetup
-                    ? 'ఈ ప్యానెల్ కేవలం మీకు (ఓనర్) మాత్రమే చెందుతుంది. మీ ఇమెయిల్ మరియు పాస్వర్డ్‌ను సెట్ చేయండి.'
-                    : 'ఈ ప్యానెల్ కేవలం మీకు (ఓనర్) మాత్రమే చెందుతుంది. మీ అడ్మిన్ ఇమెయిల్ & పాస్వర్డ్ ఎంటర్ చేయండి.'}
+                  {adminNeedsSetup ? t.adminSetupDesc : t.adminLogDesc}
                 </p>
 
                 {staffError && (
@@ -900,7 +1387,7 @@ export default function OwnerDriverPortal() {
                       required
                       value={staffEmail}
                       onChange={(e) => setStaffEmail(e.target.value)}
-                      placeholder="అడ్మిన్ ఇమెయిల్ (e.g. admin@sspotcourier.in)"
+                      placeholder="admin@sspotcourier.in"
                       data-testid="sspart-admin-email"
                       className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm focus:border-[#856404] focus:outline-none"
                     />
@@ -912,9 +1399,7 @@ export default function OwnerDriverPortal() {
                     minLength={adminNeedsSetup ? 8 : 1}
                     value={staffPassword}
                     onChange={(e) => setStaffPassword(e.target.value)}
-                    placeholder={
-                      adminNeedsSetup ? 'కొత్త పాస్వర్డ్ (min 8 chars)' : 'అడ్మిన్ పాస్వర్డ్'
-                    }
+                    placeholder={adminNeedsSetup ? 'Password (min 8 chars)' : 'Password'}
                     data-testid="sspart-admin-password"
                     className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#856404] focus:outline-none"
                   />
@@ -926,7 +1411,7 @@ export default function OwnerDriverPortal() {
                       minLength={8}
                       value={staffConfirm}
                       onChange={(e) => setStaffConfirm(e.target.value)}
-                      placeholder="పాస్వర్డ్ నిర్ధారించండి (Confirm password)"
+                      placeholder="Confirm password"
                       className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#856404] focus:outline-none"
                     />
                   )}
@@ -938,19 +1423,17 @@ export default function OwnerDriverPortal() {
                     className="w-full rounded-lg bg-[#856404] py-3 text-sm font-bold text-white hover:bg-[#6d5203] disabled:opacity-60 cursor-pointer"
                   >
                     {staffBusy
-                      ? 'సైన్ ఇన్ అవుతోంది…'
+                      ? t.btnLoggingIn
                       : adminNeedsSetup
-                      ? 'అడ్మిన్ ఖాతా సెట్ చేసి లాగిన్ అవ్వండి'
-                      : 'అడ్మిన్ లాగిన్'}
+                      ? t.btnAdminSetup
+                      : t.btnAdminLog}
                   </button>
                 </form>
               </div>
             ) : (
               <div className="mt-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-                  <span>
-                    డ్రైవర్లు అప్లోడ్ చేసిన ఆధార్ మరియు బండి ఫోటోలను పరిశీలించి అప్రూవల్ ఇవ్వండి.
-                  </span>
+                  <span>{t.adminVerifyHint}</span>
                   <span className="font-mono text-slate-500">{adminEmail}</span>
                 </div>
 
@@ -970,19 +1453,19 @@ export default function OwnerDriverPortal() {
                   <table className="w-full border-collapse text-center text-xs">
                     <thead>
                       <tr className="bg-slate-100 text-slate-700">
-                        <th className="border-b border-slate-200 px-3 py-2.5">రైడర్ వివరాలు</th>
-                        <th className="border-b border-slate-200 px-3 py-2.5">లైసెన్స్ / జోన్</th>
-                        <th className="border-b border-slate-200 px-3 py-2.5">ఆధార్ ఫోటో</th>
-                        <th className="border-b border-slate-200 px-3 py-2.5">బండి ఫోటో</th>
-                        <th className="border-b border-slate-200 px-3 py-2.5">స్టేటస్</th>
-                        <th className="border-b border-slate-200 px-3 py-2.5">చర్య (Action)</th>
+                        <th className="border-b border-slate-200 px-3 py-2.5">{t.th1}</th>
+                        <th className="border-b border-slate-200 px-3 py-2.5">{t.th2}</th>
+                        <th className="border-b border-slate-200 px-3 py-2.5">{t.th3}</th>
+                        <th className="border-b border-slate-200 px-3 py-2.5">{t.th4}</th>
+                        <th className="border-b border-slate-200 px-3 py-2.5">{t.th5}</th>
+                        <th className="border-b border-slate-200 px-3 py-2.5">{t.th6}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {adminRiders.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="px-4 py-8 text-slate-500">
-                            రైడర్ అప్లికేషన్స్ ఏవీ లేవు.
+                            {t.noApps}
                           </td>
                         </tr>
                       ) : (
@@ -1009,7 +1492,7 @@ export default function OwnerDriverPortal() {
                                     type="button"
                                     onClick={() =>
                                       setZoomPhoto({
-                                        title: `${r.full_name} — ఆధార్ కార్డ్`,
+                                        title: `${r.full_name} — ${t.th3}`,
                                         src: safeAadhaar,
                                       })
                                     }
@@ -1034,7 +1517,7 @@ export default function OwnerDriverPortal() {
                                     type="button"
                                     onClick={() =>
                                       setZoomPhoto({
-                                        title: `${r.full_name} — బండి ఫోటో`,
+                                        title: `${r.full_name} — ${t.th4}`,
                                         src: safeVehicle,
                                       })
                                     }
@@ -1055,7 +1538,7 @@ export default function OwnerDriverPortal() {
                               </td>
                               <td className="px-3 py-2.5">
                                 <span
-                                  className={`inline-block rounded px-2 py-1 text-[11px] font-bold capitalize ${
+                                  className={`inline-block rounded px-2 py-1 text-[11px] font-bold ${
                                     r.status === 'approved'
                                       ? 'bg-[#28a745] text-white'
                                       : r.status === 'rejected'
@@ -1063,7 +1546,17 @@ export default function OwnerDriverPortal() {
                                       : 'bg-[#ffc107] text-black'
                                   }`}
                                 >
-                                  {r.status}
+                                  {r.status === 'approved'
+                                    ? lang === 'te'
+                                      ? 'అప్రూవ్ అయింది'
+                                      : 'Approved'
+                                    : r.status === 'rejected'
+                                    ? lang === 'te'
+                                      ? 'తిరస్కరించబడింది'
+                                      : 'Rejected'
+                                    : lang === 'te'
+                                    ? 'పెండింగ్'
+                                    : 'Pending'}
                                 </span>
                               </td>
                               <td className="px-3 py-2.5 whitespace-nowrap">
@@ -1076,14 +1569,14 @@ export default function OwnerDriverPortal() {
                                       className="inline-flex items-center gap-1 rounded bg-[#28a745] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
                                     >
                                       <ClipboardCheck size={12} />
-                                      Approve &amp; Give ID
+                                      {t.approveBtn}
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => approveOrRejectRider(r.id, 'rejected')}
                                       className="rounded border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
                                     >
-                                      Reject
+                                      {t.rejectBtn}
                                     </button>
                                   </div>
                                 ) : (

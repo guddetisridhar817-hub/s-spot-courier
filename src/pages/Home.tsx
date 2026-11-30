@@ -20,6 +20,8 @@ import {
   Zap,
 } from 'lucide-react';
 import {Footer, Nav, Reveal, WhatsAppButton} from '@/src/components/Chrome';
+import {SmartLangInput, SmartLangTextarea} from '@/src/components/SmartLangInput';
+import {useLanguage} from '@/src/context/LanguageContext';
 import ApplianceRepairCard from '@/src/components/ApplianceRepairCard';
 import AutoBrandingCard from '@/src/components/AutoBrandingCard';
 import BikeRepairCard from '@/src/components/BikeRepairCard';
@@ -133,6 +135,7 @@ const SPOTLIGHT_SERVICE_IDS = new Set([
 ]);
 
 export default function Home() {
+  const {lang} = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState<ExpressServiceCategory | null>(null);
   const [preselectedModalItems, setPreselectedModalItems] = useState('');
   const [activeGroup, setActiveGroup] = useState<
@@ -1320,6 +1323,19 @@ export default function Home() {
                 data-testid="quick-whatsapp-order-form"
                 className="mt-5 space-y-4 border-t border-slate-100 pt-5 text-left"
               >
+                <div
+                  data-testid="home-typing-mode-hint"
+                  className={`rounded-lg border-l-4 px-3 py-2 text-[11px] sm:text-xs font-semibold ${
+                    lang === 'te'
+                      ? 'border-[#2e7d32] bg-[#e8f5e9] text-[#2e7d32]'
+                      : 'border-[#1565c0] bg-[#e3f2fd] text-[#1565c0]'
+                  }`}
+                >
+                  {lang === 'te'
+                    ? '⌨️ తెలుగు టైపింగ్ ఆన్లో ఉంది: ఇంగ్లీష్లో టైప్ చేసి Space నొక్కితే తెలుగులోకి మారుతుంది.'
+                    : '⌨️ English Typing Mode is ON: Type directly in English.'}
+                </div>
+
                 <div>
                   <label
                     htmlFor="customerName"
@@ -1327,13 +1343,13 @@ export default function Home() {
                   >
                     1. కస్టమర్ పేరు (Customer Name) *
                   </label>
-                  <input
+                  <SmartLangInput
                     type="text"
                     id="customerName"
                     required
                     value={quickName}
-                    onChange={(e) => setQuickName(e.target.value)}
-                    placeholder="ఉదా: రమేష్"
+                    onValueChange={setQuickName}
+                    placeholder={lang === 'te' ? 'ఉదా: ramesh + Space → రమేష్' : 'e.g. Ramesh'}
                     data-testid="quick-order-name"
                     className="w-full rounded-[10px] border border-slate-300 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#d35400] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                   />
@@ -1366,13 +1382,17 @@ export default function Home() {
                     3. పిక్అప్ లొకేషన్ (ఎక్కడి నుండి / Map Link) *
                   </label>
                   <div className="flex gap-2">
-                    <input
+                    <SmartLangInput
                       type="text"
                       id="pickupLocation"
                       required
                       value={quickPickup}
-                      onChange={(e) => setQuickPickup(e.target.value)}
-                      placeholder="ఉదా: ఎల్బీనగర్ / వనస్థలిపురం లేదా మ్యాప్ నొక్కండి"
+                      onValueChange={setQuickPickup}
+                      placeholder={
+                        lang === 'te'
+                          ? 'ఉదా: ఎల్బీనగర్ / వనస్థలిపురం లేదా మ్యాప్ నొక్కండి'
+                          : 'e.g. LB Nagar / Vanasthalipuram or tap Map'
+                      }
                       data-testid="quick-order-pickup"
                       className="min-w-0 flex-1 rounded-[10px] border border-slate-300 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#d35400] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                     />
@@ -1396,13 +1416,17 @@ export default function Home() {
                     4. డ్రాప్ లొకేషన్ (ఎక్కడికి / Map Link) *
                   </label>
                   <div className="flex gap-2">
-                    <input
+                    <SmartLangInput
                       type="text"
                       id="dropLocation"
                       required
                       value={quickDrop}
-                      onChange={(e) => setQuickDrop(e.target.value)}
-                      placeholder="ఉదా: హైటెక్ సిటీ / పిన్ సెట్ చేయండి"
+                      onValueChange={setQuickDrop}
+                      placeholder={
+                        lang === 'te'
+                          ? 'ఉదా: హైటెక్ సిటీ / పిన్ సెట్ చేయండి'
+                          : 'e.g. Hitech City or set Pin'
+                      }
                       data-testid="quick-order-drop"
                       className="min-w-0 flex-1 rounded-[10px] border border-slate-300 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#d35400] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                     />
@@ -1434,13 +1458,17 @@ export default function Home() {
                   >
                     5. ఐటెమ్స్ వివరాలు (Items / Parcel Details) *
                   </label>
-                  <textarea
+                  <SmartLangTextarea
                     id="itemDetails"
                     rows={2}
                     required
                     value={quickItems}
-                    onChange={(e) => setQuickItems(e.target.value)}
-                    placeholder="ఉదా: 10 జొన్న రొట్టెలు / డాక్యుమెంట్స్ / 5kg బియ్యం"
+                    onValueChange={setQuickItems}
+                    placeholder={
+                      lang === 'te'
+                        ? 'ఉదా: 10 జొన్న రొట్టెలు / డాక్యుమెంట్స్ / 5kg బియ్యం'
+                        : 'e.g. 10 Jonna Rotis / Documents / 5kg Rice'
+                    }
                     data-testid="quick-order-items"
                     className="w-full rounded-[10px] border border-slate-300 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#d35400] focus:outline-none focus:ring-2 focus:ring-orange-500/20"
                   />

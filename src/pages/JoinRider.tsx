@@ -3,6 +3,7 @@ import type {ChangeEvent, FormEvent} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowUpRight, Bike, CheckCircle2, Clock, IndianRupee, KeyRound, MapPin, ShieldCheck} from 'lucide-react';
 import {FloatingActions, Footer, Nav} from '@/src/components/Chrome';
+import {SmartLangInput} from '@/src/components/SmartLangInput';
 import {API, BUSINESS_INFO, PHONE, RIDEGO_LOGO, RIDEGO_URL, WA} from '@/src/site';
 import {compressImageFileToDataUrl, getSafeImageDataUrl} from '@/src/utils/imageUpload';
 
@@ -257,11 +258,16 @@ export default function JoinRider() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block text-xs font-semibold text-slate-700">
                       Full name *
-                      <input
+                      <SmartLangInput
                         required
                         name="full_name"
                         value={form.full_name}
-                        onChange={update}
+                        onValueChange={(updater) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            full_name: typeof updater === 'function' ? updater(prev.full_name) : updater,
+                          }))
+                        }
                         placeholder="Your full name"
                         className={inputClass}
                       />

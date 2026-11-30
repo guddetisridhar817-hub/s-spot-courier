@@ -1,5 +1,6 @@
 import {BrowserRouter, Route, Routes} from 'react-router-dom';
 import {AuthProvider} from '@/src/context/AuthContext';
+import {LanguageProvider} from '@/src/context/LanguageContext';
 import ErrorBoundary from '@/src/components/ErrorBoundary';
 import {InstallBottomBanner, OfflineIndicator} from '@/src/components/Chrome';
 import Home from '@/src/pages/Home';
@@ -14,23 +15,25 @@ import OwnerDriverPortal from '@/src/pages/OwnerDriverPortal';
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <BrowserRouter>
-          <OfflineIndicator />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/track" element={<Track />} />
-            <Route path="/join-rider" element={<JoinRider />} />
-            <Route path="/rider" element={<RiderPortal />} />
-            <Route path="/driver-portal" element={<OwnerDriverPortal />} />
-            <Route path="/ridego-portal" element={<RideGoPortal />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="*" element={<Home />} />
-          </Routes>
-          <InstallBottomBanner />
-        </BrowserRouter>
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <OfflineIndicator />
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/track" element={<Track />} />
+              <Route path="/join-rider" element={<JoinRider />} />
+              <Route path="/rider" element={<RiderPortal />} />
+              <Route path="/driver-portal" element={<OwnerDriverPortal />} />
+              <Route path="/ridego-portal" element={<RideGoPortal />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="*" element={<Home />} />
+            </Routes>
+            <InstallBottomBanner />
+          </BrowserRouter>
+        </AuthProvider>
+      </LanguageProvider>
     </ErrorBoundary>
   );
 }

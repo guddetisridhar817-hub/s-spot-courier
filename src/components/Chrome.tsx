@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Download,
   Facebook,
+  Globe,
   Instagram,
   Menu,
   MessageCircle,
@@ -24,6 +25,7 @@ import {
   WA,
 } from '@/src/site';
 import {useOnlineStatus, usePWAInstall} from '@/src/hooks/usePWAInstall';
+import {useLanguage} from '@/src/context/LanguageContext';
 
 export function Logo({dark = false}: {dark?: boolean}) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -32,10 +34,10 @@ export function Logo({dark = false}: {dark?: boolean}) {
     <Link
       to="/"
       data-testid="brand-logo"
-      className="sspart-logo-wrapper inline-flex items-center gap-2.5 sm:gap-3 shrink-0 no-underline"
+      className="sspart-logo-wrapper inline-flex items-center gap-2 sm:gap-3 shrink-0 no-underline"
     >
       {!imgFailed ? (
-        <span className="relative inline-block h-11 w-11 sm:h-12 sm:w-12 overflow-hidden rounded-full border border-slate-200 bg-[#fafaf6] shadow-xs shrink-0">
+        <span className="relative inline-block h-9 w-9 sm:h-12 sm:w-12 overflow-hidden rounded-full border border-slate-200 bg-[#fafaf6] shadow-xs shrink-0">
           <img
             src="/assets/aistudio/edited-photo__2__8d703393.jpg"
             alt="SSPART Courier Logo"
@@ -44,19 +46,19 @@ export function Logo({dark = false}: {dark?: boolean}) {
           />
         </span>
       ) : (
-        <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#1f6cb0] text-white shrink-0 font-display text-xs font-extrabold shadow-sm">
+        <span className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#1f6cb0] text-white shrink-0 font-display text-[10px] sm:text-xs font-extrabold shadow-sm">
           SSPART
         </span>
       )}
       <div className="flex flex-col items-start min-w-0">
         <span
-          className={`brand-name block font-sans text-[20px] sm:text-[22px] font-extrabold leading-[1.05] tracking-[1px] whitespace-nowrap ${
+          className={`brand-name block font-sans text-[17px] sm:text-[22px] font-extrabold leading-[1.05] tracking-[0.8px] sm:tracking-[1px] whitespace-nowrap ${
             dark ? 'text-[#60a5fa]' : 'text-[#1f6cb0]'
           }`}
         >
           SSPART
         </span>
-        <span className="brand-tagline mt-0.5 block font-sans text-[10px] sm:text-[11px] font-semibold leading-none tracking-[4px] uppercase text-[#f39200] whitespace-nowrap">
+        <span className="brand-tagline mt-0.5 block font-sans text-[9px] sm:text-[11px] font-semibold leading-none tracking-[3px] sm:tracking-[4px] uppercase text-[#f39200] whitespace-nowrap">
           COURIER
         </span>
       </div>
@@ -102,6 +104,7 @@ export function Nav() {
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [directPromptHint, setDirectPromptHint] = useState(false);
   const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
+  const {lang, toggleLang} = useLanguage();
   const location = useLocation();
   const close = () => setOpen(false);
   const isHome = location.pathname === '/';
@@ -153,46 +156,50 @@ export function Nav() {
       <header className="sticky top-0 z-50 border-b border-orange-100 bg-white/95 shadow-sm backdrop-blur-md">
         <nav
           data-testid="main-navigation"
-          className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 sm:gap-6 px-3 sm:px-6"
+          className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-1.5 sm:gap-6 px-2.5 sm:px-6"
         >
           <Logo />
 
-          <div className="hidden md:flex items-center gap-4 lg:gap-6">
+          <div className="hidden md:flex items-center gap-4 lg:gap-5">
             <a href={isHome ? '#services' : '/#services'} className={navLinkClass} data-testid="nav-services-link">
-              సేవలు (Services)
+              {lang === 'te' ? 'సేవలు (Services)' : 'Services'}
             </a>
             <a href={isHome ? '#pricing' : '/#pricing'} className={navLinkClass} data-testid="nav-pricing-link">
-              ధరలు (Rates)
+              {lang === 'te' ? 'ధరలు (Rates)' : 'Rates'}
             </a>
             <a href={isHome ? '#about' : '/#about'} className={navLinkClass} data-testid="nav-about-link">
-              మా గురించి (About)
+              {lang === 'te' ? 'మా గురించి (About)' : 'About'}
             </a>
             <Link to="/track" className={navLinkClass} data-testid="nav-track-link">
-              ట్రాక్ (Track)
+              {lang === 'te' ? 'ట్రాక్ (Track)' : 'Track'}
             </Link>
             <Link to="/rider" className={navLinkClass} data-testid="nav-rider-board-link">
-              రైడర్ బోర్డు (Rider)
+              {lang === 'te' ? 'రైడర్ (Rider)' : 'Rider'}
             </Link>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {!isInstalled ? (
               <button
                 id="installAppBtn"
                 type="button"
                 onClick={handleInstallClick}
                 data-testid="header-install-app-button"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-3 sm:px-3.5 py-2 text-xs font-bold text-white shadow transition-colors duration-150 hover:bg-orange-700 whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-[#f26822] px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-white shadow-sm shadow-[#f26822]/30 transition-colors duration-150 hover:bg-[#d95719] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Download size={15} className="shrink-0" />
-                <span className="hidden lg:inline">యాప్ ఇన్స్టాల్ (Install App)</span>
-                <span className="lg:hidden">యాప్ ఇన్స్టాల్</span>
+                <Download size={13} className="shrink-0" />
+                <span className="hidden lg:inline">
+                  {lang === 'te' ? 'యాప్ ఇన్స్టాల్ (Install App)' : 'Install App'}
+                </span>
+                <span className="lg:hidden">
+                  {lang === 'te' ? 'యాప్ ఇన్స్టాల్' : 'Install'}
+                </span>
               </button>
             ) : (
               <a
                 href={`tel:+91${PHONE}`}
                 data-testid="nav-call-link"
-                className="hidden sm:inline-flex items-center gap-2 rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white shadow transition-colors duration-150 hover:bg-orange-700 whitespace-nowrap shrink-0 font-mono tabular-nums"
+                className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#f26822] px-3.5 py-2 text-xs font-bold text-white shadow transition-colors duration-150 hover:bg-[#d95719] whitespace-nowrap shrink-0 font-mono tabular-nums"
               >
                 <Phone size={14} />
                 {PHONE}
@@ -200,12 +207,22 @@ export function Nav() {
             )}
             <button
               type="button"
+              onClick={toggleLang}
+              data-testid="header-lang-toggle-button"
+              aria-label={lang === 'te' ? 'Switch to English' : 'తెలుగులోకి మార్చండి'}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-[#f1f3f4] px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold text-[#202124] transition-colors duration-150 hover:bg-[#e2e6ea] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Globe size={12} className="shrink-0 text-[#f26822]" />
+              <span>{lang === 'te' ? 'English' : 'తెలుగు'}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setOpen(!open)}
               aria-label="Toggle navigation"
               data-testid="mobile-menu-button"
-              className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 md:hidden shrink-0"
+              className="inline-flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-700 md:hidden shrink-0"
             >
-              {open ? <X size={18} /> : <Menu size={18} />}
+              {open ? <X size={17} /> : <Menu size={17} />}
             </button>
           </div>
         </nav>

@@ -589,6 +589,47 @@ async function startServer() {
     res.json({ok: true});
   });
 
+  // Public: English -> Telugu Transliteration proxy (Google Input Tools)
+  app.get('/api/transliterate', async (req: Request, res: Response) => {
+    const rawText = typeof req.query.text === 'string' ? req.query.text.trim() : '';
+    if (!rawText || !/^[a-zA-Z]{1,40}$/.test(rawText)) {
+      res.json({suggestion: rawText});
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    try {
+      const upstream = await fetch(
+        `https://inputtools.google.com/request?text=${encodeURIComponent(
+          rawText
+        )}&itc=te-t-i0-und&num=1&cp=0&cs=1&ie=utf-8&oe=utf-8`,
+        {signal: controller.signal}
+      );
+      if (!upstream.ok) {
+        res.json({suggestion: rawText});
+        return;
+      }
+      const data = (await upstream.json()) as unknown;
+      if (
+        Array.isArray(data) &&
+        data[0] === 'SUCCESS' &&
+        Array.isArray(data[1]) &&
+        Array.isArray(data[1][0]) &&
+        Array.isArray(data[1][0][1]) &&
+        typeof data[1][0][1][0] === 'string'
+      ) {
+        res.json({suggestion: data[1][0][1][0]});
+        return;
+      }
+      res.json({suggestion: rawText});
+    } catch {
+      res.json({suggestion: rawText});
+    } finally {
+      clearTimeout(timeout);
+    }
+  });
+
   // Download bundled single-file index.html
   app.get('/api/export-singlefile', (_req: Request, res: Response) => {
     const standalonePath = path.resolve(ROOT_DIR, 'standalone', 'index.html');
