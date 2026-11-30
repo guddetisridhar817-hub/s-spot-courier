@@ -5,6 +5,8 @@ export const WHATSAPP_GROUP_URL = 'https://chat.whatsapp.com/FdZcL2doqShKTep8vTe
 export const INSTAGRAM_URL = 'https://www.instagram.com/s_spart_courier?mdxt=aWh0bm5yZDR4Zmhp';
 export const FACEBOOK_URL = 'https://www.instagram.com/s_spart_courier?mdxt=aWh0bm5yZDR4Zmhp';
 export const RIDEGO_URL = 'https://play.google.com/store/apps/details?id=com.ridego.passenger';
+export const RIDEGO_SARATHI_DRIVER_URL =
+  'https://play.google.com/store/apps/details?id=com.ridego.driver';
 export const RIDEGO_LOGO = '/assets/aistudio/Screenshot_20261107_142118_Google_Play_Store_d6393c44.jpg';
 export const EV_SCOOTY_IMAGE = '/assets/aistudio/5_9b0b7484-52f1-4405-9f81-a17c8ca02857_3c50f1ff.png';
 export const JONNA_ROTTE_IMAGE = '/assets/aistudio/images__12__f82a427a.jpeg';

@@ -4,7 +4,7 @@ import {Link} from 'react-router-dom';
 import {ArrowUpRight, Bike, CheckCircle2, Clock, IndianRupee, KeyRound, MapPin, ShieldCheck} from 'lucide-react';
 import {FloatingActions, Footer, Nav} from '@/src/components/Chrome';
 import {SmartLangInput} from '@/src/components/SmartLangInput';
-import {API, BUSINESS_INFO, PHONE, RIDEGO_LOGO, RIDEGO_URL, WA} from '@/src/site';
+import {API, BUSINESS_INFO, PHONE, RIDEGO_LOGO, RIDEGO_SARATHI_DRIVER_URL, WA} from '@/src/site';
 import {compressImageFileToDataUrl, getSafeImageDataUrl} from '@/src/utils/imageUpload';
 
 interface RiderFormState {
@@ -178,18 +178,21 @@ export default function JoinRider() {
                       <ArrowUpRight size={14} className="shrink-0" />
                     </a>
                     <a
-                      href={RIDEGO_URL}
+                      href={RIDEGO_SARATHI_DRIVER_URL}
                       target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-3 rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:border-amber-300 hover:text-[#FF6B00] transition-colors"
+                      rel="noopener noreferrer"
+                      data-testid="join-rider-sarathi-app-link"
+                      className="inline-flex items-center justify-between gap-3 rounded-lg bg-[#28a745] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#218838] transition-colors"
                     >
-                      <img
-                        src={RIDEGO_LOGO}
-                        alt="RideGo Mobility"
-                        className="h-8 w-8 rounded-lg object-contain shrink-0"
-                      />
-                      <span>Download RideGo on Google Play</span>
-                      <ArrowUpRight size={14} className="text-[#FF6B00] shrink-0" />
+                      <span className="inline-flex items-center gap-2.5">
+                        <img
+                          src={RIDEGO_LOGO}
+                          alt="RideGo సారధి"
+                          className="h-7 w-7 rounded-md bg-white object-contain shrink-0"
+                        />
+                        <span>📲 RideGo సారధి డ్రైవర్ యాప్</span>
+                      </span>
+                      <ArrowUpRight size={14} className="shrink-0" />
                     </a>
                   </div>
                 </div>

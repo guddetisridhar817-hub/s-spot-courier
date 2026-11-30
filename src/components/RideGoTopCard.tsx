@@ -1,82 +1,40 @@
 import {useState} from 'react';
-import {Link} from 'react-router-dom';
-import {ArrowUpRight, Car, KeyRound, MessageCircle, Smartphone} from 'lucide-react';
-import {RIDEGO_TOURS_BANNER_IMAGE, RIDEGO_URL, WA} from '@/src/site';
+import {Car, MessageCircle} from 'lucide-react';
+import {RIDEGO_SARATHI_DRIVER_URL, RIDEGO_TOURS_BANNER_IMAGE, WA} from '@/src/site';
 
 export default function RideGoTopCard() {
   const [bannerFailed, setBannerFailed] = useState(false);
 
   const toursWaUrl = `${WA}?text=${encodeURIComponent(
-    'హలో RideGo Mobility, నేను క్యాబ్ బుక్ చేసుకోవాలనుకుంటున్నాను.'
+    'హలో RideGo సారధి, నేను క్యాబ్ బుక్ చేసుకోవాలనుకుంటున్నాను.'
   )}`;
 
   return (
     <section
       id="ridego"
-      aria-labelledby="ridego-top-title"
+      aria-label="RideGo సారధి - యాప్ డౌన్లోడ్"
       className="border-b border-amber-200/80 bg-gradient-to-b from-amber-50/45 via-white to-white px-4 py-8 sm:px-6"
     >
-      <div className="mx-auto grid max-w-6xl items-stretch gap-6 lg:grid-cols-12">
-        {/* Left: RideGo Mobility App Card */}
-        <div
-          data-testid="ridego-promo-section"
-          className="flex flex-col justify-between rounded-[22px] border-2 border-[#f5b800] bg-white px-6 py-8 text-center shadow-[0_4px_14px_rgba(0,0,0,0.06)] lg:col-span-5"
-        >
-          <div>
-            <div
-              aria-label="RideGo Mobility Logo"
-              className="mx-auto mb-5 flex h-[112px] w-[112px] flex-col items-center justify-center rounded-[24px] border-4 border-[#f5b800] bg-white"
-            >
-              <div className="font-sans text-[30px] font-black leading-[1.1] tracking-[-0.5px]">
-                <span className="text-[#1e1e1e]">Ride</span>
-                <span className="text-[#f5b800]">Go</span>
-              </div>
-              <div className="mt-1 flex items-center justify-center gap-[5px]">
-                <span className="h-[2px] w-3 bg-[#f5b800]" />
-                <span className="font-sans text-[9px] font-extrabold tracking-[1px] text-[#1e1e1e]">
-                  MOBILITY
-                </span>
-                <span className="h-[2px] w-3 bg-[#f5b800]" />
-              </div>
-            </div>
-
-            <h2
-              id="ridego-top-title"
-              className="font-display text-[24px] font-extrabold tracking-tight text-[#141e26]"
-            >
-              RideGo Mobility
-            </h2>
-
-            <p className="mt-2.5 text-[15px] font-bold leading-relaxed text-[#e65100]">
-              ఫిక్స్డ్ ధరలు • ఎలాంటి పీక్ చార్జీలు లేవు • సురక్షిత ప్రయాణం
+      <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-12">
+        {/* Left: RideGo సారధి గ్రీన్ బటన్ కార్డ్ */}
+        <div className="flex justify-center lg:col-span-5">
+          <div
+            data-testid="ridego-promo-section"
+            className="playstore-card w-full max-w-[400px] rounded-[12px] border border-slate-100 bg-white px-5 py-6 text-center shadow-[0_4px_12px_rgba(0,0,0,0.08)]"
+          >
+            <p className="playstore-text mt-0 mb-[18px] text-[15px] font-medium leading-relaxed text-[#444444]">
+              సంపాదించడానికి ఇప్పుడే మా యాప్లో జాయిన్ అవ్వండి.
             </p>
 
-            <p className="mt-3 text-[14px] leading-[1.6] text-[#4a5568]">
-              క్యాబ్స్, ఆటోలు &amp; పార్శిల్ బైక్ బుకింగ్ కోసం ఇప్పుడే యాప్ డౌన్లోడ్ చేసుకోండి!
-            </p>
-          </div>
-
-          <div className="mt-6 space-y-2.5">
             <a
-              href={RIDEGO_URL}
+              href={RIDEGO_SARATHI_DRIVER_URL}
               target="_blank"
               rel="noopener noreferrer"
               data-testid="ridego-download-button"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#141e26] px-5 py-[15px] text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#2b3a47]"
+              className="btn-playstore inline-block w-full rounded-[8px] bg-[#28a745] px-6 py-3.5 text-[16px] font-bold text-white shadow-[0_2px_6px_rgba(40,167,69,0.3)] transition-colors duration-200 hover:bg-[#218838]"
             >
-              <Smartphone size={18} className="shrink-0 text-[#f5b800]" />
-              <span>Download RideGo App (Play Store)</span>
-              <ArrowUpRight size={16} className="shrink-0 text-[#f5b800]" />
+              📲 RideGo సారధి డ్రైవర్ యాప్
             </a>
-
-            <Link
-              to="/ridego-portal"
-              data-testid="ridego-portal-link"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-[#1a73e8] bg-blue-50/70 px-5 py-3 text-sm font-bold text-[#1a73e8] transition-colors duration-150 hover:bg-[#1a73e8] hover:text-white"
-            >
-              <KeyRound size={16} className="shrink-0" />
-              <span>RideGoCabs డ్రైవర్ లాగిన్ &amp; క్యాబ్ బుకింగ్ పోర్టల్</span>
-            </Link>
           </div>
         </div>
 

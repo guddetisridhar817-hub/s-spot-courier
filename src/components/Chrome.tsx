@@ -457,7 +457,7 @@ export function Footer({withStickyOffset = false}: {withStickyOffset?: boolean})
               🔑 SSPART ఓనర్ &amp; డ్రైవర్ పోర్టల్ (Password Login)
             </Link>
             <Link to="/ridego-portal" data-testid="footer-ridego-portal-link" className="text-amber-400 hover:text-amber-300 transition-colors">
-              🚕 RideGoCabs డ్రైవర్ &amp; క్యాబ్ పోర్టల్
+              🚖 RideGo సారధి డ్రైవర్ &amp; క్యాబ్ పోర్టల్
             </Link>
             <a href="/#policy" data-testid="footer-policy-link" className="hover:text-white transition-colors">
               నిబంధనలు (Restricted Items)

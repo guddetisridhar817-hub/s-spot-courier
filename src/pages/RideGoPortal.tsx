@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import {Footer, Nav} from '@/src/components/Chrome';
 import {useAuth} from '@/src/context/AuthContext';
-import {API} from '@/src/site';
+import {API, RIDEGO_SARATHI_DRIVER_URL} from '@/src/site';
 
 type PortalTab = 'register' | 'driver-login' | 'admin' | 'customer-book';
 
@@ -472,6 +472,25 @@ export default function RideGoPortal() {
       </div>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6">
+        {/* RideGo సారధి గ్రీన్ బటన్ మరియు లింక్ */}
+        <div
+          data-testid="ridego-sarathi-header-box"
+          className="playstore-card mx-auto mb-6 max-w-[400px] rounded-[12px] border border-slate-200 bg-white px-5 py-6 text-center shadow-[0_4px_12px_rgba(0,0,0,0.08)]"
+        >
+          <p className="playstore-text mt-0 mb-[18px] text-[15px] font-medium text-[#444444]">
+            సంపాదించడానికి ఇప్పుడే మా యాప్లో జాయిన్ అవ్వండి.
+          </p>
+          <a
+            href={RIDEGO_SARATHI_DRIVER_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="ridego-sarathi-playstore-btn"
+            className="btn-playstore inline-block w-full rounded-[8px] bg-[#28a745] px-6 py-3.5 text-[16px] font-bold text-white shadow-[0_2px_6px_rgba(40,167,69,0.3)] transition-colors duration-200 hover:bg-[#218838]"
+          >
+            📲 RideGo సారధి డ్రైవర్ యాప్
+          </a>
+        </div>
+
         {/* TAB 1: DRIVER REGISTRATION */}
         {activeTab === 'register' && (
           <section
@@ -481,15 +500,16 @@ export default function RideGoPortal() {
             <div className="flex items-center justify-between gap-4 border-b-2 border-[#1a73e8] pb-3">
               <div>
                 <h1 className="font-display text-xl sm:text-2xl font-bold text-[#1a73e8]">
-                  🚕 డ్రైవర్ పార్టనర్ రిజిస్ట్రేషన్ (RideGoCabs)
+                  🚕 డ్రైవర్ పార్టనర్ రిజిస్ట్రేషన్ (RideGo సారధి)
                 </h1>
                 <p className="mt-1 text-xs sm:text-sm text-slate-600">
                   మీ పేరు, ఫోన్ నంబర్, పాస్వర్డ్ మరియు వాహన వివరాలతో డ్రైవర్ పార్టనర్‌గా చేరండి.
                 </p>
               </div>
-              <span className="hidden sm:inline-flex rounded-lg border-2 border-[#fbbc05] bg-white px-2.5 py-1 text-xs font-black">
-                <span className="text-[#1a1a1a]">Ride</span>
-                <span className="text-[#fbbc05]">Go</span>
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border-2 border-[#f26822] bg-white px-2.5 py-1 text-xs font-black">
+                <span className="text-[#1a365d]">Ride</span>
+                <span className="text-[#f26822]">Go</span>
+                <span className="text-[#1a365d]">సారధి</span>
               </span>
             </div>
 
@@ -864,7 +884,7 @@ export default function RideGoPortal() {
                   🛡️ అడ్మిన్ వెరిఫికేషన్ ప్యానెల్
                 </h2>
                 <p className="mt-1 text-xs sm:text-sm text-slate-600">
-                  కొత్తగా రిజిస్టర్ అయిన RideGo డ్రైవర్లను పరిశీలించి అప్రూవ్ చేయండి.
+                  కొత్తగా రిజిస్టర్ అయిన RideGo సారధి డ్రైవర్లను పరిశీలించి అప్రూవ్ చేయండి.
                 </p>
               </div>
               {adminToken && (
@@ -899,7 +919,7 @@ export default function RideGoPortal() {
                 </div>
                 <p className="mt-1 text-xs text-slate-600">
                   {adminNeedsSetup
-                    ? 'Create your staff admin account to verify and approve RideGo driver documents.'
+                    ? 'Create your staff admin account to verify and approve RideGo సారధి driver documents.'
                     : 'డ్రైవర్ల ఆధార్ & లైసెన్స్ వెరిఫై చేసి అప్రూవ్ చేయడానికి స్టాఫ్ అడ్మిన్ లాగిన్ అవ్వండి.'}
                 </p>
 
