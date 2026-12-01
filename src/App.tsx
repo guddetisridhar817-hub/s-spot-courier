@@ -11,6 +11,7 @@ import AdminLogin from '@/src/pages/AdminLogin';
 import Admin from '@/src/pages/Admin';
 import RideGoPortal from '@/src/pages/RideGoPortal';
 import OwnerDriverPortal from '@/src/pages/OwnerDriverPortal';
+import QuickPortal from '@/src/pages/QuickPortal';
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
               <Route path="/rider" element={<RiderPortal />} />
               <Route path="/driver-portal" element={<OwnerDriverPortal />} />
               <Route path="/ridego-portal" element={<RideGoPortal />} />
+              <Route path="/quick-portal" element={<QuickPortal />} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="*" element={<Home />} />

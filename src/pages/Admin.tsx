@@ -13,6 +13,8 @@ import {
   Search,
   Send,
   Share2,
+  Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import {Logo} from '@/src/components/Chrome';
@@ -92,6 +94,15 @@ interface RideGoRideItem {
     name: string;
     phone: string;
   } | null;
+  created_at: string;
+}
+
+interface QuickRegistrationItem {
+  id: string;
+  name: string;
+  phone: string;
+  role: 'Customer' | 'Courier Boy' | 'Driver';
+  location: string;
   created_at: string;
 }
 
@@ -314,9 +325,11 @@ export default function Admin() {
   const [riders, setRiders] = useState<RiderItem[]>([]);
   const [ridegoDrivers, setRidegoDrivers] = useState<RideGoDriverItem[]>([]);
   const [ridegoRides, setRidegoRides] = useState<RideGoRideItem[]>([]);
+  const [quickRegs, setQuickRegs] = useState<QuickRegistrationItem[]>([]);
+  const [quickRoleFilter, setQuickRoleFilter] = useState<'All' | 'Customer' | 'Courier Boy' | 'Driver'>('All');
   const [filter, setFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [tab, setTab] = useState<'bookings' | 'riders' | 'ridego'>('bookings');
+  const [tab, setTab] = useState<'bookings' | 'riders' | 'ridego' | 'quick'>('bookings');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [zoomPhoto, setZoomPhoto] = useState<{title: string; src: string} | null>(null);
@@ -335,23 +348,31 @@ export default function Admin() {
         : `${API}/admin/bookings`;
       const headers = {Authorization: `Bearer ${token}`};
 
-      const [mRes, bRes, rRes, rgRes] = await Promise.all([
+      const [mRes, bRes, rRes, rgRes, qrRes] = await Promise.all([
         fetch(`${API}/admin/metrics`, {headers}),
         fetch(bookingUrl, {headers}),
         fetch(`${API}/admin/riders`, {headers}),
         fetch(`${API}/admin/ridego/drivers`, {headers}),
+        fetch(`${API}/admin/quick-registrations`, {headers}),
       ]);
 
-      if (mRes.status === 401 || bRes.status === 401 || rRes.status === 401 || rgRes.status === 401) {
+      if (
+        mRes.status === 401 ||
+        bRes.status === 401 ||
+        rRes.status === 401 ||
+        rgRes.status === 401 ||
+        qrRes.status === 401
+      ) {
         handleLogout();
         return;
       }
 
-      const [mData, bData, rData, rgData] = await Promise.all([
+      const [mData, bData, rData, rgData, qrData] = await Promise.all([
         mRes.json(),
         bRes.json(),
         rRes.json(),
         rgRes.json(),
+        qrRes.json(),
       ]);
 
       setMetrics(mData);
@@ -359,6 +380,7 @@ export default function Admin() {
       setRiders(rData);
       setRidegoDrivers(Array.isArray(rgData.drivers) ? rgData.drivers : []);
       setRidegoRides(Array.isArray(rgData.rides) ? rgData.rides : []);
+      setQuickRegs(Array.isArray(qrData) ? qrData : []);
       setError('');
     } catch {
       setError('Could not load dashboard data. Please retry.');
@@ -410,6 +432,19 @@ export default function Admin() {
       return;
     }
     if (res.ok) load();
+  };
+
+  const deleteQuickReg = async (id: string) => {
+    if (!token) return;
+    const res = await fetch(`${API}/admin/quick-registrations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: {Authorization: `Bearer ${token}`},
+    });
+    if (res.status === 401) {
+      handleLogout();
+      return;
+    }
+    if (res.ok) setQuickRegs((prev) => prev.filter((q) => q.id !== id));
   };
 
   const filteredBookings = useMemo(() => {
@@ -518,6 +553,19 @@ export default function Admin() {
             >
               <Car size={13} />
               RideGo Drivers ({ridegoDrivers.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('quick')}
+              data-testid="admin-tab-quick"
+              className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                tab === 'quick'
+                  ? 'bg-white text-[#0B0F17] shadow-sm'
+                  : 'text-slate-600 hover:text-[#0B0F17]'
+              }`}
+            >
+              <Users size={13} />
+              Quick Registrations ({quickRegs.length})
             </button>
           </div>
         </div>
@@ -908,6 +956,87 @@ export default function Admin() {
               </table>
             </section>
           </div>
+        )}
+
+        {tab === 'quick' && (
+          <section className="mt-8 rounded-xl border border-slate-200 bg-white overflow-x-auto">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+              <div>
+                <h2 className="text-sm font-bold text-[#0B0F17]">
+                  S Spot Courier &amp; RideGo Quick Registrations ({quickRegs.length})
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['All', 'Customer', 'Courier Boy', 'Driver'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setQuickRoleFilter(r)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                      quickRoleFilter === r
+                        ? 'bg-[#0B0F17] text-amber-400'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Phone</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">Location</th>
+                  <th className="px-4 py-3">Registered</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(quickRoleFilter === 'All'
+                  ? quickRegs
+                  : quickRegs.filter((q) => q.role === quickRoleFilter)
+                ).length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-500">
+                      No quick registrations found.
+                    </td>
+                  </tr>
+                ) : (
+                  (quickRoleFilter === 'All'
+                    ? quickRegs
+                    : quickRegs.filter((q) => q.role === quickRoleFilter)
+                  ).map((item) => (
+                    <tr key={item.id} className="border-b border-slate-200 text-xs hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-semibold text-[#0B0F17]">{item.name}</td>
+                      <td className="px-4 py-3 font-mono tabular-nums">
+                        <a href={`tel:${item.phone}`} className="text-blue-600 hover:underline">
+                          {item.phone}
+                        </a>
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-[#FF6B00]">{item.role}</td>
+                      <td className="px-4 py-3 text-slate-700">{item.location}</td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-slate-500 tabular-nums">
+                        {formatTime(item.created_at)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => deleteQuickReg(item.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-500 cursor-pointer"
+                        >
+                          <Trash2 size={12} />
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </section>
         )}
       </main>
 

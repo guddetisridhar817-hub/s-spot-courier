@@ -122,12 +122,24 @@ interface AdminCredential {
   createdAt: string;
 }
 
+type QuickRegistrationRole = 'Customer' | 'Courier Boy' | 'Driver';
+
+interface QuickRegistrationRecord {
+  id: string;
+  name: string;
+  phone: string;
+  role: QuickRegistrationRole;
+  location: string;
+  created_at: string;
+}
+
 interface StoreData {
   admin: AdminCredential | null;
   bookings: BookingRecord[];
   riders: RiderApplication[];
   ridego_drivers: RideGoDriver[];
   ridego_rides: RideGoRide[];
+  quick_registrations: QuickRegistrationRecord[];
 }
 
 interface RiderTokenClaims {
@@ -255,6 +267,7 @@ function createInitialStore(): StoreData {
     ],
     ridego_drivers: [],
     ridego_rides: [],
+    quick_registrations: [],
   };
 }
 
@@ -274,6 +287,9 @@ function readStore(): StoreData {
       riders: Array.isArray(parsed.riders) ? parsed.riders : [],
       ridego_drivers: Array.isArray(parsed.ridego_drivers) ? parsed.ridego_drivers : [],
       ridego_rides: Array.isArray(parsed.ridego_rides) ? parsed.ridego_rides : [],
+      quick_registrations: Array.isArray(parsed.quick_registrations)
+        ? parsed.quick_registrations
+        : [],
     };
   } catch {
     const fallback = createInitialStore();
@@ -1515,6 +1531,63 @@ async function startServer() {
     };
     writeStore(store);
     res.json(serializeRideGoDriverForAdmin(store.ridego_drivers[index]));
+  });
+
+  // S Spot Courier & RideGo Quick Portal: Submit Registration (Customer / Courier Boy / Driver)
+  app.post('/api/quick-registrations', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const name = sanitizeText(body.name, 120);
+    const phone = sanitizeText(body.phone, 24);
+    const roleRaw = sanitizeText(body.role, 32);
+    const location = sanitizeText(body.location, 200);
+
+    const allowedRoles: QuickRegistrationRole[] = ['Customer', 'Courier Boy', 'Driver'];
+    if (!name || !isValidPhone(phone) || !location || !allowedRoles.includes(roleRaw as QuickRegistrationRole)) {
+      res.status(400).json({
+        detail: 'దయచేసి పేరు, సరైన 10 అంకెల ఫోన్ నంబర్, హోదా (Role) మరియు లొకేషన్ నమోదు చేయండి.',
+      });
+      return;
+    }
+
+    const record: QuickRegistrationRecord = {
+      id: `qreg_${crypto.randomUUID().slice(0, 8)}`,
+      name,
+      phone,
+      role: roleRaw as QuickRegistrationRole,
+      location,
+      created_at: new Date().toISOString(),
+    };
+
+    const store = readStore();
+    store.quick_registrations.unshift(record);
+    writeStore(store);
+
+    res.status(201).json(record);
+  });
+
+  // Protected Admin: List Quick Registrations
+  app.get('/api/admin/quick-registrations', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+    const roleFilter = sanitizeText(req.query.role, 32);
+    const store = readStore();
+    const list =
+      roleFilter && roleFilter !== 'All'
+        ? store.quick_registrations.filter((r) => r.role === roleFilter)
+        : store.quick_registrations;
+    res.json(list);
+  });
+
+  // Protected Admin: Delete a Quick Registration record
+  app.delete('/api/admin/quick-registrations/:id', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+    const regId = sanitizeText(req.params.id, 64);
+    const store = readStore();
+    const next = store.quick_registrations.filter((r) => r.id !== regId);
+    if (next.length === store.quick_registrations.length) {
+      res.status(404).json({detail: 'Record not found.'});
+      return;
+    }
+    store.quick_registrations = next;
+    writeStore(store);
+    res.json({ok: true, id: regId});
   });
 
   const httpServer = http.createServer(app);

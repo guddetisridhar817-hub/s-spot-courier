@@ -248,6 +248,9 @@ export function Nav() {
               <Link to="/join-rider" onClick={close} className="py-1.5 text-sm font-medium text-slate-700">
                 రైడర్‌గా చేరండి (Join as Rider)
               </Link>
+              <Link to="/quick-portal" onClick={close} className="py-1.5 text-sm font-semibold text-[#f26822]">
+                📝 క్విక్ రిజిస్టర్ (Customer / Courier / Driver)
+              </Link>
               <a
                 href={`tel:+91${PHONE}`}
                 onClick={close}
@@ -458,6 +461,9 @@ export function Footer({withStickyOffset = false}: {withStickyOffset?: boolean})
             </Link>
             <Link to="/ridego-portal" data-testid="footer-ridego-portal-link" className="text-amber-400 hover:text-amber-300 transition-colors">
               🚖 RideGo సారధి డ్రైవర్ &amp; క్యాబ్ పోర్టల్
+            </Link>
+            <Link to="/quick-portal" data-testid="footer-quick-portal-link" className="text-orange-400 hover:text-orange-300 transition-colors">
+              📝 S Spot &amp; RideGo రిజిస్టర్ పోర్టల్
             </Link>
             <a href="/#policy" data-testid="footer-policy-link" className="hover:text-white transition-colors">
               నిబంధనలు (Restricted Items)
