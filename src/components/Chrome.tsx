@@ -31,14 +31,8 @@ export function Logo({dark = false}: {dark?: boolean}) {
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <Link
-      <Link
-  to="https://sspartcourier.online"
-  data-testid="brand-logo"
-  className="sspart-logo-wrapper inline-flex"
->
-
-
+    <a
+      href="https://sspartcourier.online"
       data-testid="brand-logo"
       className="sspart-logo-wrapper inline-flex items-center gap-2 sm:gap-3 shrink-0 no-underline"
     >
@@ -68,7 +62,7 @@ export function Logo({dark = false}: {dark?: boolean}) {
           COURIER
         </span>
       </div>
-    </Link>
+    </a>
   );
 }
 

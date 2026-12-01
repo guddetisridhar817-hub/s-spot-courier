@@ -1,6 +1,11 @@
 import {useState} from 'react';
-import {Car, MessageCircle} from 'lucide-react';
-import {RIDEGO_SARATHI_DRIVER_URL, RIDEGO_TOURS_BANNER_IMAGE, WA} from '@/src/site';
+import {ArrowUpRight, Car, MessageCircle, Smartphone} from 'lucide-react';
+import {
+  RIDEGO_SARATHI_DRIVER_URL,
+  RIDEGO_TOURS_BANNER_IMAGE,
+  RIDEGO_URL,
+  WA,
+} from '@/src/site';
 
 export default function RideGoTopCard() {
   const [bannerFailed, setBannerFailed] = useState(false);
@@ -12,17 +17,68 @@ export default function RideGoTopCard() {
   return (
     <section
       id="ridego"
-      aria-label="RideGo సారధి - యాప్ డౌన్లోడ్"
+      aria-labelledby="ridego-mobility-download-title"
       className="border-b border-amber-200/80 bg-gradient-to-b from-amber-50/45 via-white to-white px-4 py-8 sm:px-6"
     >
-      <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-12">
-        {/* Left: RideGo సారధి గ్రీన్ బటన్ కార్డ్ */}
-        <div className="flex justify-center lg:col-span-5">
+      <div className="mx-auto grid max-w-6xl items-stretch gap-6 lg:grid-cols-12">
+        {/* Left: Permanently visible Download RideGo Mobility App + Driver App cards */}
+        <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+          {/* Customer / Main RideGo Mobility App Card */}
+          <div
+            data-testid="ridego-mobility-download-section"
+            className="flex flex-1 flex-col justify-between rounded-[18px] border-2 border-[#f5b800] bg-white px-5 py-6 text-center shadow-[0_4px_14px_rgba(0,0,0,0.06)]"
+          >
+            <div>
+              <div
+                aria-label="RideGo Mobility Logo"
+                className="mx-auto mb-3.5 flex h-[84px] w-[84px] flex-col items-center justify-center rounded-[20px] border-[3px] border-[#f5b800] bg-white"
+              >
+                <div className="font-sans text-[24px] font-black leading-[1.05] tracking-[-0.5px]">
+                  <span className="text-[#1e1e1e]">Ride</span>
+                  <span className="text-[#f5b800]">Go</span>
+                </div>
+                <div className="mt-1 flex items-center justify-center gap-1">
+                  <span className="h-[2px] w-2.5 bg-[#f5b800]" />
+                  <span className="font-sans text-[8px] font-extrabold tracking-[1px] text-[#1e1e1e]">
+                    MOBILITY
+                  </span>
+                  <span className="h-[2px] w-2.5 bg-[#f5b800]" />
+                </div>
+              </div>
+
+              <h2
+                id="ridego-mobility-download-title"
+                className="font-display text-[22px] font-extrabold tracking-tight text-[#141e26]"
+              >
+                Download RideGo Mobility App
+              </h2>
+
+              <p className="mt-2 text-[14px] font-medium leading-relaxed text-[#4a5568]">
+                క్యాబ్స్, ఆటోలు &amp; బైక్ రైడ్ బుకింగ్ కోసం Google Play నుండి ఇప్పుడే డౌన్‌లోడ్ చేసుకోండి!
+              </p>
+            </div>
+
+            <div className="mt-4">
+              <a
+                href={RIDEGO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="ridego-mobility-playstore-button"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#141e26] px-5 py-3.5 text-[15px] font-bold text-white shadow-sm transition-colors duration-150 hover:bg-[#2b3a47]"
+              >
+                <Smartphone size={18} className="shrink-0 text-[#f5b800]" />
+                <span>Download RideGo Mobility App</span>
+                <ArrowUpRight size={16} className="shrink-0 text-[#f5b800]" />
+              </a>
+            </div>
+          </div>
+
+          {/* Driver App Card: RideGo సారధి */}
           <div
             data-testid="ridego-promo-section"
-            className="playstore-card w-full max-w-[400px] rounded-[12px] border border-slate-100 bg-white px-5 py-6 text-center shadow-[0_4px_12px_rgba(0,0,0,0.08)]"
+            className="playstore-card w-full rounded-[12px] border border-slate-200 bg-white px-5 py-5 text-center shadow-[0_4px_12px_rgba(0,0,0,0.06)]"
           >
-            <p className="playstore-text mt-0 mb-[18px] text-[15px] font-medium leading-relaxed text-[#444444]">
+            <p className="playstore-text mt-0 mb-3.5 text-[14px] font-medium leading-relaxed text-[#444444]">
               సంపాదించడానికి ఇప్పుడే మా యాప్లో జాయిన్ అవ్వండి.
             </p>
 

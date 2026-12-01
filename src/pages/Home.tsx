@@ -51,6 +51,7 @@ import TechnicianAgreementBox from '@/src/components/TechnicianAgreementBox';
 import TechnicianRatingCard from '@/src/components/TechnicianRatingCard';
 import TelanganaSnacksCard from '@/src/components/TelanganaSnacksCard';
 import TempCarDriverCard from '@/src/components/TempCarDriverCard';
+import TransportServicesBanner from '@/src/components/TransportServicesBanner';
 import TrustHighlightsBox from '@/src/components/TrustHighlightsBox';
 import WeddingMandapEventsCard from '@/src/components/WeddingMandapEventsCard';
 import WeldingTechnicianCard from '@/src/components/WeldingTechnicianCard';
@@ -438,6 +439,9 @@ export default function Home() {
 
         {/* Sspart Courier బ్యానర్ కింద వచ్చే RideGo Mobility కార్డ్ */}
         <RideGoTopCard />
+
+        {/* ఎస్ స్పాట్ ట్రాన్స్పోర్ట్ సర్వీసెస్ బ్యానర్ */}
+        <TransportServicesBanner />
 
         {/* వెబ్సైట్ ట్రస్ట్ & హైలైట్స్ బాక్స్ */}
         <TrustHighlightsBox />

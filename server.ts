@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
@@ -598,6 +599,94 @@ function estimateFare(weightStr: string, deliveryOption: 'standard' | 'express')
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+
+  const firebaseConfigPath = path.resolve(ROOT_DIR, 'firebase-applet-config.json');
+  let allowedFirestoreProjectId = 'sspot-ratings';
+  try {
+    const parsedCfg = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf-8')) as {
+      projectId?: string;
+    };
+    if (parsedCfg.projectId && /^[a-z0-9-]+$/.test(parsedCfg.projectId)) {
+      allowedFirestoreProjectId = parsedCfg.projectId;
+    }
+  } catch {
+    // Fallback to configured project id
+  }
+
+  const handleFirestoreProxy = (req: Request, res: Response) => {
+    const forwardHeaders: Record<string, string | string[]> = {};
+    const skipReqHeaders = new Set([
+      'host',
+      'connection',
+      'keep-alive',
+      'proxy-authenticate',
+      'proxy-authorization',
+      'te',
+      'trailer',
+      'transfer-encoding',
+      'upgrade',
+      'cookie',
+    ]);
+    for (const [key, value] of Object.entries(req.headers)) {
+      if (!value || skipReqHeaders.has(key.toLowerCase())) continue;
+      forwardHeaders[key] = value;
+    }
+    forwardHeaders.host = 'firestore.googleapis.com';
+
+    const upstreamReq = https.request(
+      {
+        hostname: 'firestore.googleapis.com',
+        port: 443,
+        path: req.originalUrl,
+        method: req.method,
+        headers: forwardHeaders,
+        timeout: 25_000,
+      },
+      (upstreamRes) => {
+        const responseHeaders: Record<string, string | string[]> = {};
+        const skipRespHeaders = new Set([
+          'connection',
+          'keep-alive',
+          'transfer-encoding',
+          'set-cookie',
+          'access-control-allow-origin',
+          'access-control-allow-credentials',
+        ]);
+        for (const [key, value] of Object.entries(upstreamRes.headers)) {
+          if (!value || skipRespHeaders.has(key.toLowerCase())) continue;
+          responseHeaders[key] = value;
+        }
+        responseHeaders['cache-control'] = 'no-store';
+        responseHeaders['x-accel-buffering'] = 'no';
+        res.writeHead(upstreamRes.statusCode || 502, responseHeaders);
+        upstreamRes.pipe(res);
+      }
+    );
+
+    upstreamReq.on('timeout', () => {
+      upstreamReq.destroy(new Error('Firestore upstream timeout'));
+    });
+
+    upstreamReq.on('error', () => {
+      if (!res.headersSent) {
+        res.status(502).json({error: 'Firestore upstream unreachable'});
+      } else {
+        res.end();
+      }
+    });
+
+    res.on('close', () => {
+      if (!res.writableEnded && !upstreamReq.destroyed) {
+        upstreamReq.destroy();
+      }
+    });
+
+    req.pipe(upstreamReq);
+  };
+
+  app.use('/google.firestore.v1.Firestore', handleFirestoreProxy);
+  app.use(`/v1/projects/${allowedFirestoreProjectId}/databases`, handleFirestoreProxy);
+
   app.use(express.json({limit: '6mb'}));
 
   // Health endpoint

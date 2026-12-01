@@ -22,20 +22,37 @@ import {
   serverTimestamp,
   where,
 } from 'firebase/firestore';
-import type {Firestore} from 'firebase/firestore';
+import type {Firestore, FirestoreSettings} from 'firebase/firestore';
 import firebaseConfig from '@/firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 
+type ExtendedFirestoreSettings = FirestoreSettings & {
+  useFetchStreams?: boolean;
+};
+
 function createFirestoreDb(): Firestore {
+  const useSameOriginProxy =
+    typeof window !== 'undefined' &&
+    Boolean(window.location?.host) &&
+    !/\.(web\.app|firebaseapp\.com)$/i.test(window.location.hostname);
+
+  const settings: ExtendedFirestoreSettings = {
+    experimentalForceLongPolling: true,
+    experimentalLongPollingOptions: {
+      timeoutSeconds: 8,
+    },
+    useFetchStreams: true,
+    ...(useSameOriginProxy
+      ? {
+          host: window.location.host,
+          ssl: window.location.protocol === 'https:',
+        }
+      : {}),
+  };
+
   try {
-    return initializeFirestore(
-      app,
-      {
-        experimentalForceLongPolling: true,
-      },
-      firebaseConfig.firestoreDatabaseId
-    );
+    return initializeFirestore(app, settings, firebaseConfig.firestoreDatabaseId);
   } catch {
     return getFirestore(app, firebaseConfig.firestoreDatabaseId);
   }

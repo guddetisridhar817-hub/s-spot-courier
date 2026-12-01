@@ -90,6 +90,8 @@ export const OWNER_TO_OWNER_CAR_DEALS = [
 export const RIDEGO_TOURS_BANNER_IMAGE =
   '/src/assets/images/ridego_tours_banner_1795787796212.jpg';
 
+export const TRANSPORT_SERVICES_BANNER_IMAGE = '/assets/aistudio/1796112245163_525f5a58.png';
+
 export const WEDDING_MANDAP_EVENT_IMAGE =
   '/src/assets/images/service_wedding_mandap_events_1795947906184.jpg';
 
