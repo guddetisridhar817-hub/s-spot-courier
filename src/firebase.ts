@@ -800,8 +800,10 @@ export function mapDispatchDoc(snap: DocumentSnapshot): CourierDispatch {
     rawMode === 'SameDayDelivery' || rawMode === 'Courier' ? rawMode : 'SpotDelivery';
   const orderNumber =
     typeof d.orderNumber === 'number' ? d.orderNumber : Math.floor(1000 + (createdAtMs % 9000));
-  const pickupLocality = pickStr(d.pickupLocality, d.pickup, d.pickupAddress, d.address) ?? '';
-  const dropLocality = pickStr(d.dropLocality, d.drop, d.dropAddress) ?? '';
+  const pickupLocality =
+    pickStr(d.pickupLocality, d.pickup, d.pickupAddress, d.address) ?? 'Hyderabad';
+  const dropLocality =
+    pickStr(d.dropLocality, d.drop, d.dropAddress, d.serviceEn, d.address) ?? 'Hyderabad';
   const fareAmount =
     typeof d.estimatedAmount === 'number'
       ? d.estimatedAmount
@@ -830,7 +832,7 @@ export function mapDispatchDoc(snap: DocumentSnapshot): CourierDispatch {
     distanceKm: typeof d.distanceKm === 'number' ? d.distanceKm : 3,
     estimatedAmount: fareAmount,
     fare: fareAmount,
-    itemSummary: pickStr(d.itemSummary, d.notes),
+    itemSummary: pickStr(d.itemSummary, d.notes, d.serviceEn),
     status: (typeof d.status === 'string' ? d.status : 'pending') as BookingStatus,
     createdAtLabel: typeof d.createdAtLabel === 'string' ? d.createdAtLabel : '',
     acceptedByUid: pickStr(d.acceptedByUid, d.riderId, d.partnerId),

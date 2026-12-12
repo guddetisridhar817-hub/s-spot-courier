@@ -46,6 +46,7 @@ interface PartnerPortalViewProps {
   availableDispatches: CourierDispatch[];
   myDispatches: CourierDispatch[];
   acceptedBookings: Booking[];
+  bookingsListenerError?: string | null;
   isSubmittingPartner: boolean;
   claimingDispatchId: string | null;
   onSelectManualAreaCoords: (area: string) => void;
@@ -76,6 +77,7 @@ export function PartnerPortalView({
   availableDispatches,
   myDispatches,
   acceptedBookings,
+  bookingsListenerError,
   isSubmittingPartner,
   claimingDispatchId,
   onSelectManualAreaCoords,
@@ -89,7 +91,7 @@ export function PartnerPortalView({
 }: PartnerPortalViewProps) {
   const t = translations[lang];
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
-  const [workTab, setWorkTab] = useState<'mine' | 'available'>('mine');
+  const [workTab, setWorkTab] = useState<'mine' | 'available'>('available');
   const [bookingFilter, setBookingFilter] = useState<'all' | 'accepted' | 'completed'>('all');
   const [showPendingInfo, setShowPendingInfo] = useState(false);
 
@@ -151,15 +153,12 @@ export function PartnerPortalView({
           ? haversineKm(riderCoords.lat, riderCoords.lng, order.pickupLat, order.pickupLng)
           : null,
     }));
-    const withinRange = riderCoords
-      ? mapped.filter((item) => item.awayKm === null || item.awayKm <= 10)
-      : mapped;
-    withinRange.sort((a, b) =>
+    mapped.sort((a, b) =>
       a.awayKm !== null && b.awayKm !== null
         ? a.awayKm - b.awayKm
         : (b.order.createdAtMs ?? 0) - (a.order.createdAtMs ?? 0)
     );
-    return withinRange;
+    return mapped;
   }, [availableDispatches, riderCoords]);
 
   const incomingAlertItem = useMemo(
@@ -867,17 +866,6 @@ export function PartnerPortalView({
               <div className="inline-flex items-center gap-1 p-1.5 bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-x-auto max-w-full">
                 <button
                   type="button"
-                  onClick={() => setWorkTab('mine')}
-                  className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer tap-spring ${
-                    workTab === 'mine'
-                      ? 'bg-[#0F172A] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                  }`}
-                >
-                  My Bookings ({myDispatches.length})
-                </button>
-                <button
-                  type="button"
                   onClick={() => setWorkTab('available')}
                   className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer tap-spring ${
                     workTab === 'available'
@@ -887,7 +875,28 @@ export function PartnerPortalView({
                 >
                   {t.partnerAvailableOrdersTitle} ({nearbyAvailable.length})
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setWorkTab('mine')}
+                  className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer tap-spring ${
+                    workTab === 'mine'
+                      ? 'bg-[#0F172A] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                  }`}
+                >
+                  My Bookings ({myDispatches.length})
+                </button>
               </div>
+
+              {bookingsListenerError && (
+                <div
+                  role="alert"
+                  className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800 flex items-start gap-2"
+                >
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{bookingsListenerError}</span>
+                </div>
+              )}
 
               {workTab === 'available' ? (
                 nearbyAvailable.length === 0 ? (
@@ -898,17 +907,18 @@ export function PartnerPortalView({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
                     {nearbyAvailable.map(({order, awayKm}) => (
                       <article
-                        key={order.bookingId}
+                        key={order.docId || order.bookingId}
                         className="bento-card bento-card-interactive p-5 sm:p-6 flex flex-col justify-between gap-4"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-3.5">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-mono text-sm font-extrabold tabular-nums text-slate-900">
-                                #ORD-{order.orderNumber}
+                                #{order.trackingId || `SSP-${order.orderNumber}`}
                               </span>
-                              <span className="text-slate-300" aria-hidden="true">
-                                ·
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold">
+                                <Clock className="w-3 h-3" />
+                                <span>{t.statusPending}</span>
                               </span>
                               <span className="font-mono text-xs font-semibold tabular-nums text-slate-600">
                                 {order.distanceKm} km
@@ -925,6 +935,15 @@ export function PartnerPortalView({
                           </div>
 
                           <div className="space-y-2 text-xs sm:text-sm text-slate-700">
+                            {(order.customerName || order.customerPhone) && (
+                              <p className="flex items-center gap-2 text-slate-800 font-semibold">
+                                <User className="w-4 h-4 text-[#1D6FB8] shrink-0" />
+                                <span className="truncate">
+                                  {order.customerName || 'Customer'}
+                                  {order.customerPhone ? ` · ${order.customerPhone}` : ''}
+                                </span>
+                              </p>
+                            )}
                             <p className="flex items-start gap-2">
                               <CircleDot
                                 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"
@@ -955,11 +974,15 @@ export function PartnerPortalView({
 
                         <button
                           type="button"
-                          disabled={claimingDispatchId === order.bookingId}
+                          disabled={
+                            claimingDispatchId === order.docId ||
+                            claimingDispatchId === order.bookingId
+                          }
                           onClick={() => void handleAcceptOrder(order)}
                           className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-xs sm:text-sm font-bold shadow-[0_8px_20px_-6px_rgba(5,150,105,0.45)] transition-colors cursor-pointer tap-spring"
                         >
-                          {claimingDispatchId === order.bookingId
+                          {claimingDispatchId === order.docId ||
+                          claimingDispatchId === order.bookingId
                             ? t.partnerAcceptingLabel
                             : t.partnerAcceptBtn}
                         </button>
@@ -1355,11 +1378,15 @@ export function PartnerPortalView({
                 </button>
                 <button
                   type="button"
-                  disabled={claimingDispatchId === incomingAlertItem.order.bookingId}
+                  disabled={
+                    claimingDispatchId === incomingAlertItem.order.docId ||
+                    claimingDispatchId === incomingAlertItem.order.bookingId
+                  }
                   onClick={() => void handleAcceptOrder(incomingAlertItem.order)}
                   className="min-h-[52px] px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-sm font-extrabold shadow-lg shadow-emerald-600/30 transition-colors cursor-pointer tap-spring"
                 >
-                  {claimingDispatchId === incomingAlertItem.order.bookingId
+                  {claimingDispatchId === incomingAlertItem.order.docId ||
+                  claimingDispatchId === incomingAlertItem.order.bookingId
                     ? t.partnerAcceptingLabel
                     : t.partnerAcceptActionBtn}
                 </button>

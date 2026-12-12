@@ -410,12 +410,12 @@ service cloud.firestore {
 
     match /bookings/{bookingId} {
       allow get: if isValidId(bookingId);
-      allow list: if existing().status is string && existing().createdAt is timestamp;
+      allow list: if existing().status is string;
       allow create: if isValidId(bookingId) && isValidLegacyBooking(incoming()) && isBookingCreateAction(incoming());
       allow update: if isValidId(bookingId) &&
         isValidLegacyBooking(incoming()) &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().orderNumber == existing().orderNumber &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
+        (!('orderNumber' in existing()) || incoming().orderNumber == existing().orderNumber) &&
         (incoming().updatedAt == request.time || incoming().updatedAt == existing().updatedAt) && (
           isAdmin() ||
           isCustomerRatingUpdate() || (

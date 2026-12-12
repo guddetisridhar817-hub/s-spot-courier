@@ -217,6 +217,7 @@ export function App() {
   const [isSubmittingRating, setIsSubmittingRating] = useState(false);
   const [isSubmittingPartner, setIsSubmittingPartner] = useState(false);
   const [claimingDispatchId, setClaimingDispatchId] = useState<string | null>(null);
+  const [bookingsListenerError, setBookingsListenerError] = useState<string | null>(null);
 
   const [toastMsg, setToastMsg] = useState('');
   const toastTimerRef = useRef<number | null>(null);
@@ -374,9 +375,7 @@ export function App() {
     const unsub = onSnapshot(
       qLegacyBookings,
       (snap) => {
-        const mapped = snap.docs
-          .map((d) => mapBookingDoc(d))
-          .filter((b) => b.bookingEpoch === undefined || b.bookingEpoch >= BOOKING_EPOCH);
+        const mapped = snap.docs.map((d) => mapBookingDoc(d));
         setLegacyBookings(mapped);
       },
       (err) => {
@@ -446,6 +445,7 @@ export function App() {
     if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') {
       setLivePendingBookingsDispatches([]);
       setLiveMyLegacyDispatches([]);
+      setBookingsListenerError(null);
       return;
     }
     const qPendingBookings = query(
@@ -456,14 +456,16 @@ export function App() {
     const unsubPending = onSnapshot(
       qPendingBookings,
       (snap) => {
+        setBookingsListenerError(null);
         const mapped = snap.docs
           .map((d) => mapDispatchDoc(d))
-          .filter((d) => d.bookingEpoch === undefined || d.bookingEpoch >= BOOKING_EPOCH)
           .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         setLivePendingBookingsDispatches(mapped);
       },
       (err) => {
+        const msg = err instanceof Error ? err.message : String(err);
         console.error('Delivery Boy live bookings listener error (bookings pending):', err);
+        setBookingsListenerError(msg);
       }
     );
 
@@ -658,31 +660,36 @@ export function App() {
     if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') {
       return [];
     }
+    const combinedByKey = new Map<string, CourierDispatch>();
+    const seenOrderNumbers = new Set<number>();
+
+    // Primary live source: all documents in Firestore "bookings" where status == "pending"
+    for (const b of livePendingBookingsDispatches) {
+      const key = b.docId || b.bookingId;
+      combinedByKey.set(key, b);
+      if (b.bookingId && b.bookingId !== key) {
+        seenOrderNumbers.add(b.orderNumber);
+      } else if (b.orderNumber) {
+        seenOrderNumbers.add(b.orderNumber);
+      }
+    }
+
+    // Secondary dispatch mirror (for orders not yet represented from bookings)
     const bookingStatusByDocId = new Map<string, BookingStatus>();
     for (const b of syncedBookings) {
       if (b.docId) bookingStatusByDocId.set(b.docId, b.status);
     }
 
-    const combinedByKey = new Map<string, CourierDispatch>();
     for (const d of dispatches) {
+      const key = d.bookingId || d.docId;
+      if (combinedByKey.has(key) || (d.orderNumber && seenOrderNumbers.has(d.orderNumber))) {
+        continue;
+      }
       const linkedStatus = bookingStatusByDocId.get(d.bookingId);
       const effectiveStatus =
         linkedStatus && statusRank[linkedStatus] > statusRank[d.status] ? linkedStatus : d.status;
       if (effectiveStatus === 'pending' || effectiveStatus === 'searching_rider') {
-        const key = d.bookingId || d.docId;
         combinedByKey.set(key, d);
-      }
-    }
-
-    for (const b of livePendingBookingsDispatches) {
-      const linkedStatus = bookingStatusByDocId.get(b.bookingId);
-      const effectiveStatus =
-        linkedStatus && statusRank[linkedStatus] > statusRank[b.status] ? linkedStatus : b.status;
-      if (effectiveStatus === 'pending' || effectiveStatus === 'searching_rider') {
-        const key = b.bookingId || b.docId;
-        if (!combinedByKey.has(key)) {
-          combinedByKey.set(key, b);
-        }
       }
     }
 
@@ -973,17 +980,33 @@ export function App() {
         (targetBookingId && d.bookingId === targetBookingId) ||
         (typeof orderNumber === 'number' && d.orderNumber === orderNumber)
     );
+    const matchedBookingDoc = bookings.find(
+      (b) =>
+        (targetBookingId && (b.docId === targetBookingId || b.bookingId === targetBookingId)) ||
+        (typeof orderNumber === 'number' && b.orderNumber === orderNumber)
+    );
+    const matchedLegacyDoc = legacyBookings.find(
+      (b) =>
+        (targetDispatchDocId && b.docId === targetDispatchDocId) ||
+        (targetBookingId && (b.docId === targetBookingId || b.bookingId === targetBookingId)) ||
+        (typeof orderNumber === 'number' && b.orderNumber === orderNumber)
+    );
+
+    const bookingDocIds = new Set<string>();
+    if (targetBookingId) bookingDocIds.add(targetBookingId);
+    if (targetDispatchDocId) bookingDocIds.add(targetDispatchDocId);
+    if (matchedDispatch?.bookingId) bookingDocIds.add(matchedDispatch.bookingId);
+    if (matchedBookingDoc?.docId) bookingDocIds.add(matchedBookingDoc.docId);
+    if (matchedLegacyDoc?.docId) bookingDocIds.add(matchedLegacyDoc.docId);
+
     const dispatchDocIds = new Set<string>();
+    if (targetDispatchDocId) dispatchDocIds.add(targetDispatchDocId);
     if (matchedDispatch?.docId) dispatchDocIds.add(matchedDispatch.docId);
 
-    const candidateBookingId = targetBookingId || matchedDispatch?.bookingId || targetDispatchDocId || '';
     const refsToCheck: ReturnType<typeof doc>[] = [];
-    if (candidateBookingId) {
-      refsToCheck.push(doc(db, BOOKINGS_COLLECTION, candidateBookingId));
-      refsToCheck.push(doc(db, SSPART_BOOKINGS_COLLECTION, candidateBookingId));
-    }
-    if (targetDispatchDocId && targetDispatchDocId !== candidateBookingId) {
-      refsToCheck.push(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, targetDispatchDocId));
+    for (const id of bookingDocIds) {
+      refsToCheck.push(doc(db, BOOKINGS_COLLECTION, id));
+      refsToCheck.push(doc(db, SSPART_BOOKINGS_COLLECTION, id));
     }
     for (const dId of dispatchDocIds) {
       refsToCheck.push(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dId));
@@ -1230,7 +1253,7 @@ export function App() {
 
   const handleAcceptDispatch = async (dispatch: CourierDispatch): Promise<boolean> => {
     if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return false;
-    setClaimingDispatchId(dispatch.docId);
+    setClaimingDispatchId(dispatch.docId || dispatch.bookingId);
     try {
       const riderFields = {
         status: 'accepted',
@@ -1606,6 +1629,7 @@ export function App() {
             availableDispatches={availableDispatches}
             myDispatches={myPartnerDispatches}
             acceptedBookings={myPartnerBookings}
+            bookingsListenerError={bookingsListenerError}
             isSubmittingPartner={isSubmittingPartner}
             claimingDispatchId={claimingDispatchId}
             onSelectManualAreaCoords={(area) => {
