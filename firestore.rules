@@ -410,7 +410,7 @@ service cloud.firestore {
 
     match /bookings/{bookingId} {
       allow get: if isValidId(bookingId);
-      allow list: if existing().status is string;
+      allow list: if existing().status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled'];
       allow create: if isValidId(bookingId) && isValidLegacyBooking(incoming()) && isBookingCreateAction(incoming());
       allow update: if isValidId(bookingId) &&
         isValidLegacyBooking(incoming()) &&
@@ -432,7 +432,7 @@ service cloud.firestore {
 
     match /sspart_bookings/{bookingId} {
       allow get: if isValidId(bookingId);
-      allow list: if existing().status is string && existing().createdAt is timestamp;
+      allow list: if existing().status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled'];
       allow create: if isValidId(bookingId) && isValidSspartBooking(incoming()) && isBookingCreateAction(incoming());
       allow update: if isValidId(bookingId) &&
         isValidSspartBooking(incoming()) &&
@@ -456,7 +456,7 @@ service cloud.firestore {
 
     match /sspart_courier_dispatch/{dispatchId} {
       allow get: if isValidId(dispatchId);
-      allow list: if existing().status is string && existing().createdAt is timestamp;
+      allow list: if existing().status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled'];
       allow create: if isValidId(dispatchId) &&
         isValidCourierDispatch(incoming()) &&
         incoming().status in ['pending', 'searching_rider'] &&
@@ -499,7 +499,7 @@ service cloud.firestore {
 
     match /sspart_partners/{userId} {
       allow get: if isValidId(userId);
-      allow list: if existing().uid is string && existing().partnerId is string;
+      allow list: if existing().status in ['pending', 'approved', 'rejected'];
       allow create: if isValidId(userId) &&
         isValidPartner(incoming()) &&
         incoming().status == 'pending' &&

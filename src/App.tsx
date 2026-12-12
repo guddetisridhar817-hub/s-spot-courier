@@ -116,6 +116,18 @@ interface BookingModalPrefill {
   notes?: string;
 }
 
+const VALID_BOOKING_STATUSES: BookingStatus[] = [
+  'pending',
+  'searching_rider',
+  'accepted',
+  'picked_up',
+  'delivered',
+  'completed',
+  'cancelled',
+];
+
+const VALID_PARTNER_STATUSES: PartnerProfile['status'][] = ['pending', 'approved', 'rejected'];
+
 export function App() {
   const [lang, setLang] = useState<Lang>(() => loadFromStorage<Lang>(STORAGE_KEYS.lang, 'te'));
   const t = translations[lang];
@@ -318,7 +330,7 @@ export function App() {
   useEffect(() => {
     const qBookings = query(
       collection(db, SSPART_BOOKINGS_COLLECTION),
-      orderBy('createdAt', 'desc'),
+      where('status', 'in', VALID_BOOKING_STATUSES),
       limit(120)
     );
     const unsub = onSnapshot(
@@ -326,7 +338,8 @@ export function App() {
       (snap) => {
         const mapped = snap.docs
           .map((d) => mapBookingDoc(d))
-          .filter((b) => b.bookingEpoch === undefined || b.bookingEpoch >= BOOKING_EPOCH);
+          .filter((b) => b.bookingEpoch === undefined || b.bookingEpoch >= BOOKING_EPOCH)
+          .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         setBookings(mapped);
 
         if (firstBookingsLoadRef.current) {
@@ -369,13 +382,15 @@ export function App() {
   useEffect(() => {
     const qLegacyBookings = query(
       collection(db, BOOKINGS_COLLECTION),
-      orderBy('createdAt', 'desc'),
+      where('status', 'in', VALID_BOOKING_STATUSES),
       limit(120)
     );
     const unsub = onSnapshot(
       qLegacyBookings,
       (snap) => {
-        const mapped = snap.docs.map((d) => mapBookingDoc(d));
+        const mapped = snap.docs
+          .map((d) => mapBookingDoc(d))
+          .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         setLegacyBookings(mapped);
       },
       (err) => {
@@ -391,7 +406,11 @@ export function App() {
     if (!isDeliveryPortal && !(view === 'admin' && isCareAuthenticated)) {
       return;
     }
-    const qPartners = query(collection(db, SSPART_PARTNERS_COLLECTION), limit(150));
+    const qPartners = query(
+      collection(db, SSPART_PARTNERS_COLLECTION),
+      where('status', 'in', VALID_PARTNER_STATUSES),
+      limit(150)
+    );
     const unsub = onSnapshot(
       qPartners,
       (snap) => {
@@ -423,7 +442,7 @@ export function App() {
   useEffect(() => {
     const qDispatches = query(
       collection(db, SSPART_COURIER_DISPATCH_COLLECTION),
-      orderBy('createdAt', 'desc'),
+      where('status', 'in', VALID_BOOKING_STATUSES),
       limit(100)
     );
     const unsub = onSnapshot(
@@ -431,7 +450,8 @@ export function App() {
       (snap) => {
         const mapped = snap.docs
           .map((d) => mapDispatchDoc(d))
-          .filter((d) => d.bookingEpoch === undefined || d.bookingEpoch >= BOOKING_EPOCH);
+          .filter((d) => d.bookingEpoch === undefined || d.bookingEpoch >= BOOKING_EPOCH)
+          .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         setDispatches(mapped);
       },
       (err) => {
@@ -471,7 +491,7 @@ export function App() {
 
     const qMyBookings = query(
       collection(db, BOOKINGS_COLLECTION),
-      where('acceptedByUid', '==', partnerSession.uid),
+      where('status', 'in', ['accepted', 'picked_up', 'delivered', 'completed']),
       limit(100)
     );
     const unsubMine = onSnapshot(
@@ -479,6 +499,11 @@ export function App() {
       (snap) => {
         const mapped = snap.docs
           .map((d) => mapDispatchDoc(d))
+          .filter(
+            (d) =>
+              d.acceptedByUid === partnerSession.uid ||
+              d.acceptedByPartnerId === partnerSession.partnerId
+          )
           .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
         setLiveMyLegacyDispatches(mapped);
       },
@@ -1134,13 +1159,16 @@ export function App() {
     setIsSubmittingPartner(true);
     try {
       const cleanPhone = payload.phone.replace(/\D/g, '').slice(-10);
+      if (partners.some((p) => p.phone === cleanPhone)) {
+        return {ok: false, error: t.partnerDuplicatePhoneError};
+      }
       const qExisting = query(
         collection(db, SSPART_PARTNERS_COLLECTION),
-        where('phone', '==', cleanPhone),
-        limit(1)
+        where('status', 'in', VALID_PARTNER_STATUSES),
+        limit(200)
       );
       const snapExisting = await getDocs(qExisting);
-      if (!snapExisting.empty) {
+      if (snapExisting.docs.some((d) => d.data().phone === cleanPhone)) {
         return {ok: false, error: t.partnerDuplicatePhoneError};
       }
 
@@ -1203,14 +1231,18 @@ export function App() {
       );
 
       if (!matched) {
-        const qByField =
-          /^SSP-[0-9]{4}$/i.test(upperId)
-            ? query(collection(db, SSPART_PARTNERS_COLLECTION), where('partnerId', '==', upperId), limit(1))
-            : query(collection(db, SSPART_PARTNERS_COLLECTION), where('phone', '==', digits), limit(1));
-        const snap = await getDocs(qByField);
-        if (!snap.empty) {
-          matched = mapPartnerDoc(snap.docs[0]) ?? undefined;
-        }
+        const qByStatus = query(
+          collection(db, SSPART_PARTNERS_COLLECTION),
+          where('status', 'in', VALID_PARTNER_STATUSES),
+          limit(200)
+        );
+        const snap = await getDocs(qByStatus);
+        const fetched = snap.docs
+          .map((d) => mapPartnerDoc(d))
+          .filter((p): p is PartnerProfile => Boolean(p));
+        matched = fetched.find(
+          (p) => (digits.length === 10 && p.phone === digits) || p.partnerId.toUpperCase() === upperId
+        );
       }
 
       if (!matched) {
