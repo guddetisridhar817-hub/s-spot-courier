@@ -20,6 +20,7 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'assets/aistudio/pwa-maskable-512x512_225e0621.png',
           'courier_boy_app.html',
         ],
         manifest: {
@@ -41,13 +42,13 @@ export default defineConfig(() => {
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: '/assets/aistudio/pwa-maskable-512x512_225e0621.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: '/assets/aistudio/pwa-maskable-512x512_225e0621.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',

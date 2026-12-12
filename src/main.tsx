@@ -1,8 +1,14 @@
+import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import {registerSW} from 'virtual:pwa-register';
-import App from './App.tsx';
+import 'leaflet/dist/leaflet.css';
+import App from './App';
+import {ErrorBoundary} from './components/ErrorBoundary';
 import './index.css';
 
-registerSW({immediate: true});
-
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  </StrictMode>
+);

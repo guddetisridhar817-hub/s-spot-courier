@@ -134,6 +134,38 @@ interface QuickRegistrationRecord {
   created_at: string;
 }
 
+type PartnerOrderStatus = 'pending' | 'accepted' | 'completed';
+type PartnerDriverStatus = 'pending' | 'approved' | 'rejected';
+
+interface PartnerDriverRecord {
+  id: string;
+  name: string;
+  phone: string;
+  bike: string;
+  area: string;
+  password_salt?: string;
+  password_hash?: string;
+  status?: PartnerDriverStatus;
+  total_earnings: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface PartnerOrderRecord {
+  id: string;
+  customer: string;
+  phone: string;
+  pickup: string;
+  drop: string;
+  distance: number;
+  item: string;
+  status: PartnerOrderStatus;
+  assigned_phone?: string | null;
+  accepted_at?: string | null;
+  completed_at?: string | null;
+  created_at: string;
+}
+
 interface StoreData {
   admin: AdminCredential | null;
   bookings: BookingRecord[];
@@ -141,6 +173,8 @@ interface StoreData {
   ridego_drivers: RideGoDriver[];
   ridego_rides: RideGoRide[];
   quick_registrations: QuickRegistrationRecord[];
+  partner_drivers: PartnerDriverRecord[];
+  partner_orders: PartnerOrderRecord[];
 }
 
 interface RiderTokenClaims {
@@ -166,6 +200,73 @@ interface AuthenticatedRequest extends Request {
   adminEmail?: string;
   rider?: RiderTokenClaims;
   ridegoDriver?: RideGoDriverTokenClaims;
+}
+
+function createDefaultPartnerOrders(nowIso = new Date().toISOString()): PartnerOrderRecord[] {
+  return [
+    {
+      id: 'SSP-101',
+      customer: 'శ్రీనివాస్',
+      phone: '9848012345',
+      pickup: 'వనస్థలిపురం గణేష్ టెంపుల్ రోడ్',
+      drop: 'ఎల్బీనగర్ మెట్రో స్టేషన్',
+      distance: 3.0,
+      item: 'బట్టల పార్సెల్ (1 Kg)',
+      status: 'pending',
+      assigned_phone: null,
+      accepted_at: null,
+      completed_at: null,
+      created_at: nowIso,
+    },
+    {
+      id: 'SSP-102',
+      customer: 'అనిత (హోమ్ ఫుడ్స్)',
+      phone: '9848054321',
+      pickup: 'ఎన్జీఓస్ కాలనీ, వనస్థలిపురం',
+      drop: 'దిల్‌సుఖ్‌నగర్ మెయిన్ రోడ్',
+      distance: 7.0,
+      item: 'స్వీట్స్ & పిండి వంటలు (2 Kg)',
+      status: 'pending',
+      assigned_phone: null,
+      accepted_at: null,
+      completed_at: null,
+      created_at: nowIso,
+    },
+    {
+      id: 'SSP-103',
+      customer: 'రాజేష్ మెడికల్స్',
+      phone: '9848098765',
+      pickup: 'హయత్‌నగర్ బస్ స్టాండ్',
+      drop: 'బీఎన్ రెడ్డి నగర్',
+      distance: 8.0,
+      item: 'మెడిసిన్స్ బాక్స్',
+      status: 'pending',
+      assigned_phone: null,
+      accepted_at: null,
+      completed_at: null,
+      created_at: nowIso,
+    },
+  ];
+}
+
+function calculatePartnerDeliveryFare(distanceKm: number): number {
+  if (!Number.isFinite(distanceKm) || distanceKm <= 3) return 30;
+  const extraKm = Math.ceil(distanceKm - 3);
+  return 30 + extraKm * 10;
+}
+
+function serializePartnerDriver(driver: PartnerDriverRecord) {
+  return {
+    id: driver.id,
+    name: driver.name,
+    phone: driver.phone,
+    bike: driver.bike,
+    area: driver.area,
+    status: (driver.status || 'approved') as PartnerDriverStatus,
+    total_earnings: driver.total_earnings || 0,
+    created_at: driver.created_at,
+    updated_at: driver.updated_at,
+  };
 }
 
 function createInitialStore(): StoreData {
@@ -269,6 +370,8 @@ function createInitialStore(): StoreData {
     ridego_drivers: [],
     ridego_rides: [],
     quick_registrations: [],
+    partner_drivers: [],
+    partner_orders: createDefaultPartnerOrders(),
   };
 }
 
@@ -291,6 +394,10 @@ function readStore(): StoreData {
       quick_registrations: Array.isArray(parsed.quick_registrations)
         ? parsed.quick_registrations
         : [],
+      partner_drivers: Array.isArray(parsed.partner_drivers) ? parsed.partner_drivers : [],
+      partner_orders: Array.isArray(parsed.partner_orders)
+        ? parsed.partner_orders
+        : createDefaultPartnerOrders(),
     };
   } catch {
     const fallback = createInitialStore();
@@ -1677,6 +1784,460 @@ async function startServer() {
     store.quick_registrations = next;
     writeStore(store);
     res.json({ok: true, id: regId});
+  });
+
+  // Delivery Partner Portal: Registration with Password (Pending Admin Approval)
+  app.post('/api/partner/register', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const name = sanitizeText(body.name, 120);
+    const phoneDigits = normalizeLast10Digits(sanitizeText(body.phone, 24));
+    const bike = sanitizeText(body.bike, 60).toUpperCase();
+    const area = sanitizeText(body.area, 160) || 'వనస్థలిపురం / ఎల్బీనగర్';
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (!name || phoneDigits.length !== 10 || !bike || !area) {
+      res.status(400).json({
+        detail: 'దయచేసి పూర్తి పేరు, సరైన 10 అంకెల ఫోన్ నంబర్, బైక్ నంబర్ మరియు ఏరియా నమోదు చేయండి.',
+      });
+      return;
+    }
+    if (password.trim().length < 4) {
+      res.status(400).json({
+        detail: 'దయచేసి కనీసం 4 అక్షరాల పాస్‌వర్డ్ (Password) సెట్ చేయండి.',
+      });
+      return;
+    }
+
+    const store = readStore();
+    const nowIso = new Date().toISOString();
+    const existingIndex = store.partner_drivers.findIndex(
+      (d) => normalizeLast10Digits(d.phone) === phoneDigits
+    );
+
+    const salt = crypto.randomBytes(16).toString('hex');
+    const passwordHash = hashPassword(password, salt);
+
+    if (existingIndex !== -1) {
+      const existing = store.partner_drivers[existingIndex];
+      if (existing.password_hash) {
+        res.status(409).json({
+          detail: 'ఈ ఫోన్ నంబర్‌తో ఇప్పటికే రిజిస్ట్రేషన్ ఉంది. దయచేసి పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.',
+        });
+        return;
+      }
+      const updated: PartnerDriverRecord = {
+        ...existing,
+        name,
+        phone: phoneDigits,
+        bike,
+        area,
+        password_salt: salt,
+        password_hash: passwordHash,
+        status: existing.status || 'pending',
+        updated_at: nowIso,
+      };
+      store.partner_drivers[existingIndex] = updated;
+      writeStore(store);
+      res.json({driver: serializePartnerDriver(updated)});
+      return;
+    }
+
+    const driver: PartnerDriverRecord = {
+      id: `ptd_${crypto.randomUUID().slice(0, 8)}`,
+      name,
+      phone: phoneDigits,
+      bike,
+      area,
+      password_salt: salt,
+      password_hash: passwordHash,
+      status: 'pending',
+      total_earnings: 0,
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
+    store.partner_drivers.unshift(driver);
+    writeStore(store);
+    res.status(201).json({driver: serializePartnerDriver(driver)});
+  });
+
+  // Delivery Partner Portal: Phone + Password Sign-in
+  app.post('/api/partner/login', (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const phoneDigits = normalizeLast10Digits(sanitizeText(body.phone, 24));
+    const password = typeof body.password === 'string' ? body.password : '';
+
+    if (phoneDigits.length !== 10) {
+      res.status(400).json({detail: 'దయచేసి సరైన 10 అంకెల ఫోన్ నంబర్ ఇవ్వండి!'});
+      return;
+    }
+    if (!password) {
+      res.status(400).json({detail: 'దయచేసి మీ పాస్‌వర్డ్ (Password) ఎంటర్ చేయండి!'});
+      return;
+    }
+
+    const store = readStore();
+    const driver = store.partner_drivers.find(
+      (d) => normalizeLast10Digits(d.phone) === phoneDigits
+    );
+
+    if (!driver) {
+      res.status(404).json({
+        code: 'NOT_REGISTERED',
+        detail: "ఈ నంబర్ రిజిస్టర్ అయి లేదు. దయచేసి 'కొత్త రిజిస్ట్రేషన్ & పాస్‌వర్డ్' ట్యాబ్‌లో వివరాలు నమోదు చేయండి.",
+      });
+      return;
+    }
+
+    if (driver.password_salt && driver.password_hash) {
+      const candidateHash = hashPassword(password, driver.password_salt);
+      if (!safeEqualHex(candidateHash, driver.password_hash)) {
+        res.status(401).json({detail: 'ఫోన్ నంబర్ లేదా పాస్‌వర్డ్ తప్పుగా ఉంది!'});
+        return;
+      }
+    }
+
+    res.json({driver: serializePartnerDriver(driver)});
+  });
+
+  // Delivery Partner Portal: List Available + Partner's Accepted/Completed Orders + Earnings
+  app.get('/api/partner/orders', (req: Request, res: Response) => {
+    const phoneDigits = normalizeLast10Digits(sanitizeText(req.query.phone, 24));
+    const store = readStore();
+    const driver = phoneDigits
+      ? store.partner_drivers.find((d) => normalizeLast10Digits(d.phone) === phoneDigits) ?? null
+      : null;
+
+    if (driver && (driver.status || 'approved') !== 'approved') {
+      res.json({
+        driver: serializePartnerDriver(driver),
+        orders: [],
+      });
+      return;
+    }
+
+    const partnerOrders = store.partner_orders
+      .filter((o) => {
+        if (o.status === 'pending') return true;
+        if (!phoneDigits) return false;
+        return normalizeLast10Digits(o.assigned_phone || '') === phoneDigits;
+      })
+      .map((o) => ({
+        ...o,
+        source: 'partner' as const,
+        fare: calculatePartnerDeliveryFare(o.distance),
+      }));
+
+    const liveWebBookings = store.bookings
+      .filter((b) => {
+        if (b.status === 'new' && !b.assigned_rider) return true;
+        if (!phoneDigits || !b.assigned_rider) return false;
+        return (
+          normalizeLast10Digits(b.assigned_rider.phone) === phoneDigits &&
+          ['confirmed', 'picked_up', 'in_transit', 'out_for_delivery', 'delivered'].includes(
+            b.status
+          )
+        );
+      })
+      .map((b) => {
+        const estimatedDistance =
+          b.fare && b.fare > 30 ? Math.max(3, 3 + Math.ceil((b.fare - 30) / 10)) : 3;
+        const mappedStatus: PartnerOrderStatus =
+          b.status === 'delivered'
+            ? 'completed'
+            : b.status === 'new'
+              ? 'pending'
+              : 'accepted';
+        return {
+          id: b.tracking_id || b.id,
+          booking_id: b.id,
+          customer: b.sender_name,
+          phone: normalizeLast10Digits(b.phone) || b.phone,
+          pickup: b.pickup_location,
+          drop: b.drop_location,
+          distance: estimatedDistance,
+          item: `${b.item_category}${b.parcel_weight ? ` (${b.parcel_weight})` : ''}`,
+          status: mappedStatus,
+          assigned_phone: b.assigned_rider?.phone ?? null,
+          fare: calculatePartnerDeliveryFare(estimatedDistance),
+          source: 'booking' as const,
+          created_at: b.created_at,
+        };
+      });
+
+    res.json({
+      driver: driver ? serializePartnerDriver(driver) : null,
+      orders: [...liveWebBookings, ...partnerOrders],
+    });
+  });
+
+  // Delivery Partner Portal: Accept an Order
+  app.post('/api/partner/orders/:id/accept', (req: Request, res: Response) => {
+    const orderId = sanitizeText(req.params.id, 64);
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const phoneDigits = normalizeLast10Digits(sanitizeText(body.phone, 24));
+
+    if (phoneDigits.length !== 10) {
+      res.status(400).json({detail: 'దయచేసి ముందుగా రైడర్ లాగిన్ చేయండి.'});
+      return;
+    }
+
+    const store = readStore();
+    const driver = store.partner_drivers.find(
+      (d) => normalizeLast10Digits(d.phone) === phoneDigits
+    );
+    if (!driver) {
+      res.status(404).json({detail: 'డెలివరీ పార్టనర్ ఖాతా కనుగొనబడలేదు.'});
+      return;
+    }
+    if ((driver.status || 'approved') !== 'approved') {
+      res.status(403).json({
+        detail: 'మీ అకౌంట్ ఇంకా అడ్మిన్ వెరిఫికేషన్ (Pending) లో ఉంది. అప్రూవ్ అయిన తర్వాత ఆర్డర్లు తీసుకోవచ్చు.',
+      });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const pIdx = store.partner_orders.findIndex((o) => o.id === orderId);
+    if (pIdx !== -1) {
+      const existing = store.partner_orders[pIdx];
+      if (existing.status !== 'pending') {
+        res.status(409).json({detail: 'ఈ ఆర్డర్‌ని ఇప్పటికే మరో రైడర్ తీసుకున్నారు.'});
+        return;
+      }
+      const updated: PartnerOrderRecord = {
+        ...existing,
+        status: 'accepted',
+        assigned_phone: phoneDigits,
+        accepted_at: nowIso,
+      };
+      store.partner_orders[pIdx] = updated;
+      writeStore(store);
+      res.json({
+        order: {...updated, fare: calculatePartnerDeliveryFare(updated.distance), source: 'partner'},
+        driver: serializePartnerDriver(driver),
+      });
+      return;
+    }
+
+    const bIdx = store.bookings.findIndex(
+      (b) => b.id === orderId || b.tracking_id === orderId
+    );
+    if (bIdx === -1) {
+      res.status(404).json({detail: 'ఆర్డర్ కనుగొనబడలేదు.'});
+      return;
+    }
+
+    const booking = store.bookings[bIdx];
+    if (booking.status !== 'new' || booking.assigned_rider) {
+      res.status(409).json({detail: 'ఈ ఆర్డర్‌ని ఇప్పటికే మరో రైడర్ తీసుకున్నారు.'});
+      return;
+    }
+
+    const updatedBooking: BookingRecord = {
+      ...booking,
+      status: 'confirmed',
+      assigned_rider: {
+        rider_id: driver.id,
+        application_id: 'PARTNER',
+        name: driver.name,
+        phone: driver.phone,
+        accepted_at: nowIso,
+      },
+      updated_at: nowIso,
+      status_history: [
+        ...booking.status_history,
+        {
+          status: 'confirmed',
+          at: nowIso,
+          note: `Accepted by delivery partner ${driver.name} (${driver.phone})`,
+        },
+      ],
+    };
+    store.bookings[bIdx] = updatedBooking;
+    writeStore(store);
+
+    const estimatedDistance =
+      updatedBooking.fare && updatedBooking.fare > 30
+        ? Math.max(3, 3 + Math.ceil((updatedBooking.fare - 30) / 10))
+        : 3;
+
+    res.json({
+      order: {
+        id: updatedBooking.tracking_id || updatedBooking.id,
+        booking_id: updatedBooking.id,
+        customer: updatedBooking.sender_name,
+        phone: normalizeLast10Digits(updatedBooking.phone) || updatedBooking.phone,
+        pickup: updatedBooking.pickup_location,
+        drop: updatedBooking.drop_location,
+        distance: estimatedDistance,
+        item: updatedBooking.item_category,
+        status: 'accepted',
+        assigned_phone: phoneDigits,
+        fare: calculatePartnerDeliveryFare(estimatedDistance),
+        source: 'booking',
+      },
+      driver: serializePartnerDriver(driver),
+    });
+  });
+
+  // Delivery Partner Portal: Complete Order & Credit Earnings
+  app.post('/api/partner/orders/:id/complete', (req: Request, res: Response) => {
+    const orderId = sanitizeText(req.params.id, 64);
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const phoneDigits = normalizeLast10Digits(sanitizeText(body.phone, 24));
+
+    if (phoneDigits.length !== 10) {
+      res.status(400).json({detail: 'దయచేసి ముందుగా రైడర్ లాగిన్ చేయండి.'});
+      return;
+    }
+
+    const store = readStore();
+    const dIdx = store.partner_drivers.findIndex(
+      (d) => normalizeLast10Digits(d.phone) === phoneDigits
+    );
+    if (dIdx === -1) {
+      res.status(404).json({detail: 'డెలివరీ పార్టనర్ ఖాతా కనుగొనబడలేదు.'});
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const pIdx = store.partner_orders.findIndex((o) => o.id === orderId);
+    if (pIdx !== -1) {
+      const existing = store.partner_orders[pIdx];
+      if (existing.status === 'completed') {
+        res.status(409).json({detail: 'ఈ ఆర్డర్ డెలివరీ ఇప్పటికే పూర్తయింది.'});
+        return;
+      }
+      if (
+        existing.status !== 'accepted' ||
+        normalizeLast10Digits(existing.assigned_phone || '') !== phoneDigits
+      ) {
+        res.status(403).json({detail: 'ముందుగా ఈ ఆర్డర్‌ని Accept చేయండి.'});
+        return;
+      }
+
+      const earned = calculatePartnerDeliveryFare(existing.distance);
+      const updatedOrder: PartnerOrderRecord = {
+        ...existing,
+        status: 'completed',
+        completed_at: nowIso,
+      };
+      const updatedDriver: PartnerDriverRecord = {
+        ...store.partner_drivers[dIdx],
+        total_earnings: (store.partner_drivers[dIdx].total_earnings || 0) + earned,
+        updated_at: nowIso,
+      };
+      store.partner_orders[pIdx] = updatedOrder;
+      store.partner_drivers[dIdx] = updatedDriver;
+      writeStore(store);
+
+      res.json({
+        order: {...updatedOrder, fare: earned, source: 'partner'},
+        driver: serializePartnerDriver(updatedDriver),
+        credited: earned,
+      });
+      return;
+    }
+
+    const bIdx = store.bookings.findIndex(
+      (b) => b.id === orderId || b.tracking_id === orderId
+    );
+    if (bIdx === -1) {
+      res.status(404).json({detail: 'ఆర్డర్ కనుగొనబడలేదు.'});
+      return;
+    }
+
+    const booking = store.bookings[bIdx];
+    if (booking.status === 'delivered') {
+      res.status(409).json({detail: 'ఈ ఆర్డర్ డెలివరీ ఇప్పటికే పూర్తయింది.'});
+      return;
+    }
+    if (
+      !booking.assigned_rider ||
+      normalizeLast10Digits(booking.assigned_rider.phone) !== phoneDigits
+    ) {
+      res.status(403).json({detail: 'ముందుగా ఈ ఆర్డర్‌ని Accept చేయండి.'});
+      return;
+    }
+
+    const estimatedDistance =
+      booking.fare && booking.fare > 30
+        ? Math.max(3, 3 + Math.ceil((booking.fare - 30) / 10))
+        : 3;
+    const earned = calculatePartnerDeliveryFare(estimatedDistance);
+
+    const updatedBooking: BookingRecord = {
+      ...booking,
+      status: 'delivered',
+      updated_at: nowIso,
+      status_history: [
+        ...booking.status_history,
+        {
+          status: 'delivered',
+          at: nowIso,
+          note: `Delivered by partner ${store.partner_drivers[dIdx].name}`,
+        },
+      ],
+    };
+    const updatedDriver: PartnerDriverRecord = {
+      ...store.partner_drivers[dIdx],
+      total_earnings: (store.partner_drivers[dIdx].total_earnings || 0) + earned,
+      updated_at: nowIso,
+    };
+
+    store.bookings[bIdx] = updatedBooking;
+    store.partner_drivers[dIdx] = updatedDriver;
+    writeStore(store);
+
+    res.json({
+      order: {
+        id: updatedBooking.tracking_id || updatedBooking.id,
+        booking_id: updatedBooking.id,
+        customer: updatedBooking.sender_name,
+        phone: normalizeLast10Digits(updatedBooking.phone) || updatedBooking.phone,
+        pickup: updatedBooking.pickup_location,
+        drop: updatedBooking.drop_location,
+        distance: estimatedDistance,
+        item: updatedBooking.item_category,
+        status: 'completed',
+        assigned_phone: phoneDigits,
+        fare: earned,
+        source: 'booking',
+      },
+      driver: serializePartnerDriver(updatedDriver),
+      credited: earned,
+    });
+  });
+
+  // Protected Admin: List Delivery Partner Drivers
+  app.get('/api/admin/partner-drivers', requireAdmin, (_req: AuthenticatedRequest, res: Response) => {
+    const store = readStore();
+    res.json(store.partner_drivers.map(serializePartnerDriver));
+  });
+
+  // Protected Admin: Approve / Reject Delivery Partner Driver
+  app.patch('/api/admin/partner-drivers/:id', requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+    const driverId = sanitizeText(req.params.id, 64);
+    const status = sanitizeText((req.body ?? {}).status, 32) as PartnerDriverStatus;
+    if (!['pending', 'approved', 'rejected'].includes(status)) {
+      res.status(400).json({detail: 'Invalid partner status.'});
+      return;
+    }
+
+    const store = readStore();
+    const index = store.partner_drivers.findIndex((d) => d.id === driverId);
+    if (index === -1) {
+      res.status(404).json({detail: 'Delivery partner not found.'});
+      return;
+    }
+
+    store.partner_drivers[index] = {
+      ...store.partner_drivers[index],
+      status,
+      updated_at: new Date().toISOString(),
+    };
+    writeStore(store);
+    res.json(serializePartnerDriver(store.partner_drivers[index]));
   });
 
   const httpServer = http.createServer(app);

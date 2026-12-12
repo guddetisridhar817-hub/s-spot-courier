@@ -32,6 +32,14 @@ service cloud.firestore {
       );
     }
 
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || ((data[field] is number) && data[field] >= minVal && data[field] <= maxVal);
+    }
+
     function isValidTechnicianRating(data) {
       return data is map &&
         data.keys().hasAll(['customerName', 'technician', 'rating', 'review', 'isPublic', 'timestamp']) &&
@@ -44,6 +52,326 @@ service cloud.firestore {
         data.timestamp == request.time;
     }
 
+    function isValidLegacyBooking(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'orderNumber', 'trackingId', 'serviceId', 'serviceEn', 'serviceTe',
+          'type', 'customerName', 'customerPhone', 'pickupLocality', 'dropLocality',
+          'pickupAddress', 'dropAddress', 'address', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'trackingId', 'ownerUid', 'serviceId', 'serviceEn', 'serviceTe',
+          'type', 'customerName', 'customerPhone', 'pickupLocality', 'dropLocality',
+          'pickupAddress', 'dropAddress', 'address', 'pickupLat', 'pickupLng',
+          'dropLat', 'dropLng', 'pickupOtp', 'courierMode', 'distanceKm',
+          'estimatedAmount', 'timeSlot', 'notes', 'status',
+          'acceptedByUid', 'acceptedByPartnerId', 'acceptedByName',
+          'acceptedByPhone', 'acceptedByBikeNumber', 'createdAtLabel',
+          'bookingEpoch', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderNumber is int && data.orderNumber >= 100 && data.orderNumber <= 999999999 &&
+        data.trackingId is string && data.trackingId.size() >= 3 && data.trackingId.size() <= 64 &&
+        isOptionalString(data, 'ownerUid', 128) &&
+        data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 64 &&
+        data.serviceEn is string && data.serviceEn.size() >= 1 && data.serviceEn.size() <= 120 &&
+        data.serviceTe is string && data.serviceTe.size() >= 1 && data.serviceTe.size() <= 120 &&
+        data.type is string && data.type in ['courier', 'service'] &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 30 &&
+        data.pickupLocality is string && data.pickupLocality.size() >= 1 && data.pickupLocality.size() <= 200 &&
+        data.dropLocality is string && data.dropLocality.size() >= 1 && data.dropLocality.size() <= 200 &&
+        data.pickupAddress is string && data.pickupAddress.size() >= 1 && data.pickupAddress.size() <= 300 &&
+        data.dropAddress is string && data.dropAddress.size() >= 1 && data.dropAddress.size() <= 300 &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 400 &&
+        isOptionalNumber(data, 'pickupLat', -90, 90) &&
+        isOptionalNumber(data, 'pickupLng', -180, 180) &&
+        isOptionalNumber(data, 'dropLat', -90, 90) &&
+        isOptionalNumber(data, 'dropLng', -180, 180) &&
+        isOptionalString(data, 'pickupOtp', 10) &&
+        (!('courierMode' in data) || (data.courierMode is string && data.courierMode in ['SpotDelivery', 'SameDayDelivery', 'Courier'])) &&
+        isOptionalNumber(data, 'distanceKm', 0, 500) &&
+        isOptionalNumber(data, 'estimatedAmount', 0, 100000) &&
+        isOptionalString(data, 'timeSlot', 120) &&
+        isOptionalString(data, 'notes', 600) &&
+        data.status is string && data.status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled'] &&
+        isOptionalString(data, 'acceptedByUid', 128) &&
+        isOptionalString(data, 'acceptedByPartnerId', 64) &&
+        isOptionalString(data, 'acceptedByName', 100) &&
+        isOptionalString(data, 'acceptedByPhone', 30) &&
+        isOptionalString(data, 'acceptedByBikeNumber', 40) &&
+        isOptionalString(data, 'createdAtLabel', 60) &&
+        (!('bookingEpoch' in data) || (data.bookingEpoch is int && data.bookingEpoch >= 1)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isOptionalTimestampOrString(data, field) {
+      return !(field in data) || data[field] is timestamp || (data[field] is string && data[field].size() <= 40);
+    }
+
+    function isValidSspartBooking(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'orderNumber', 'ownerUid', 'serviceId', 'serviceTe', 'serviceEn',
+          'customer', 'phone', 'address', 'estimatedAmount', 'timeSlot',
+          'type', 'status', 'createdAtLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'bookingId', 'trackingId', 'ownerUid', 'serviceId', 'serviceTe', 'serviceEn',
+          'customer', 'customerName', 'phone', 'customerPhone', 'address', 'pickup', 'drop',
+          'pickupLocality', 'dropLocality', 'pickupLat', 'pickupLng', 'dropLat', 'dropLng', 'pickupOtp',
+          'courierMode', 'distanceKm', 'estimatedAmount', 'fare', 'timeSlot', 'notes',
+          'type', 'status', 'createdAtLabel', 'createdAt', 'updatedAt',
+          'acceptedByUid', 'acceptedByPartnerId', 'acceptedByName',
+          'acceptedByPhone', 'acceptedByBikeNumber',
+          'partnerId', 'partnerName', 'partnerPhone',
+          'riderId', 'riderName', 'riderPhone', 'bikeNumber',
+          'acceptedAt', 'pickedUpAt', 'deliveredAt', 'completedAt',
+          'rating', 'ratingTags', 'ratingComment', 'ratedAt', 'bookingEpoch'
+        ]) &&
+        data.orderNumber is number && data.orderNumber >= 1 && data.orderNumber <= 999999999 &&
+        (!('bookingId' in data) || (data.bookingId is string && data.bookingId.size() >= 1 && data.bookingId.size() <= 128 && data.bookingId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
+        isOptionalString(data, 'trackingId', 64) &&
+        data.ownerUid is string && data.ownerUid.size() >= 6 && data.ownerUid.size() <= 128 && data.ownerUid.matches('^cust_[a-zA-Z0-9_\\-]+$') &&
+        data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 40 && data.serviceId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.serviceTe is string && data.serviceTe.size() >= 1 && data.serviceTe.size() <= 120 &&
+        data.serviceEn is string && data.serviceEn.size() >= 1 && data.serviceEn.size() <= 120 &&
+        data.customer is string && data.customer.size() >= 1 && data.customer.size() <= 100 &&
+        isOptionalString(data, 'customerName', 100) &&
+        data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 && data.phone.matches('^[0-9]{10,15}$') &&
+        isOptionalString(data, 'customerPhone', 15) &&
+        data.address is string && data.address.size() >= 1 && data.address.size() <= 400 &&
+        isOptionalString(data, 'pickup', 400) &&
+        isOptionalString(data, 'drop', 400) &&
+        isOptionalString(data, 'pickupLocality', 120) &&
+        isOptionalString(data, 'dropLocality', 120) &&
+        isOptionalNumber(data, 'pickupLat', -90, 90) &&
+        isOptionalNumber(data, 'pickupLng', -180, 180) &&
+        isOptionalNumber(data, 'dropLat', -90, 90) &&
+        isOptionalNumber(data, 'dropLng', -180, 180) &&
+        (!('pickupOtp' in data) || (data.pickupOtp is string && data.pickupOtp.size() == 4 && data.pickupOtp.matches('^[0-9]{4}$'))) &&
+        (!('courierMode' in data) || (data.courierMode is string && data.courierMode.size() <= 20 && data.courierMode in ['SpotDelivery', 'Courier', 'SameDayDelivery'])) &&
+        isOptionalNumber(data, 'distanceKm', 0, 500) &&
+        data.estimatedAmount is number && data.estimatedAmount >= 0 && data.estimatedAmount <= 100000 &&
+        isOptionalNumber(data, 'fare', 0, 100000) &&
+        data.timeSlot is string && data.timeSlot.size() >= 1 && data.timeSlot.size() <= 40 &&
+        isOptionalString(data, 'notes', 400) &&
+        data.type is string && data.type.size() <= 20 && data.type in ['service', 'courier'] &&
+        data.status is string && data.status.size() <= 20 && data.status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled'] &&
+        data.createdAtLabel is string && data.createdAtLabel.size() >= 1 && data.createdAtLabel.size() <= 60 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isOptionalString(data, 'acceptedByUid', 128) &&
+        isOptionalString(data, 'acceptedByPartnerId', 64) &&
+        isOptionalString(data, 'acceptedByName', 100) &&
+        isOptionalString(data, 'acceptedByPhone', 30) &&
+        isOptionalString(data, 'acceptedByBikeNumber', 40) &&
+        isOptionalString(data, 'partnerId', 64) &&
+        isOptionalString(data, 'partnerName', 100) &&
+        isOptionalString(data, 'partnerPhone', 30) &&
+        isOptionalString(data, 'riderId', 128) &&
+        isOptionalString(data, 'riderName', 100) &&
+        isOptionalString(data, 'riderPhone', 30) &&
+        isOptionalString(data, 'bikeNumber', 40) &&
+        isOptionalTimestampOrString(data, 'acceptedAt') &&
+        isOptionalTimestampOrString(data, 'pickedUpAt') &&
+        isOptionalTimestampOrString(data, 'deliveredAt') &&
+        isOptionalTimestampOrString(data, 'completedAt') &&
+        isOptionalNumber(data, 'rating', 1, 5) &&
+        (!('ratingTags' in data) || (data.ratingTags is list && data.ratingTags.size() <= 10 && (data.ratingTags.size() == 0 || (data.ratingTags[0] is string && data.ratingTags[0].size() <= 50)))) &&
+        isOptionalString(data, 'ratingComment', 400) &&
+        (!('ratedAt' in data) || data.ratedAt is timestamp) &&
+        (!('bookingEpoch' in data) || (data.bookingEpoch is number && data.bookingEpoch >= 1));
+    }
+
+    function isValidCourierDispatch(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'orderNumber', 'bookingId', 'ownerUid', 'pickupLocality', 'dropLocality',
+          'courierMode', 'distanceKm', 'estimatedAmount', 'status',
+          'createdAtLabel', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'bookingId', 'trackingId', 'ownerUid',
+          'customerName', 'customerPhone', 'pickup', 'drop',
+          'pickupLocality', 'dropLocality',
+          'pickupLat', 'pickupLng', 'dropLat', 'dropLng', 'pickupOtp', 'courierMode',
+          'distanceKm', 'estimatedAmount', 'fare', 'itemSummary', 'status',
+          'createdAtLabel', 'acceptedByUid', 'acceptedByPartnerId',
+          'acceptedByName', 'acceptedByPhone', 'acceptedByBikeNumber',
+          'partnerId', 'partnerName', 'partnerPhone',
+          'riderId', 'riderName', 'riderPhone', 'bikeNumber',
+          'acceptedAt', 'pickedUpAt', 'deliveredAt', 'completedAt',
+          'createdAt', 'updatedAt', 'bookingEpoch'
+        ]) &&
+        data.orderNumber is number && data.orderNumber >= 1 && data.orderNumber <= 999999999 &&
+        data.bookingId is string && data.bookingId.size() >= 1 && data.bookingId.size() <= 128 && data.bookingId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isOptionalString(data, 'trackingId', 64) &&
+        data.ownerUid is string && data.ownerUid.size() >= 6 && data.ownerUid.size() <= 128 && data.ownerUid.matches('^cust_[a-zA-Z0-9_\\-]+$') &&
+        isOptionalString(data, 'customerName', 100) &&
+        isOptionalString(data, 'customerPhone', 30) &&
+        isOptionalString(data, 'pickup', 400) &&
+        isOptionalString(data, 'drop', 400) &&
+        data.pickupLocality is string && data.pickupLocality.size() >= 1 && data.pickupLocality.size() <= 120 &&
+        data.dropLocality is string && data.dropLocality.size() >= 1 && data.dropLocality.size() <= 120 &&
+        isOptionalNumber(data, 'pickupLat', -90, 90) &&
+        isOptionalNumber(data, 'pickupLng', -180, 180) &&
+        isOptionalNumber(data, 'dropLat', -90, 90) &&
+        isOptionalNumber(data, 'dropLng', -180, 180) &&
+        isOptionalString(data, 'pickupOtp', 10) &&
+        data.courierMode is string && data.courierMode.size() <= 20 && data.courierMode in ['SpotDelivery', 'Courier', 'SameDayDelivery'] &&
+        data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500 &&
+        data.estimatedAmount is number && data.estimatedAmount >= 0 && data.estimatedAmount <= 100000 &&
+        isOptionalNumber(data, 'fare', 0, 100000) &&
+        isOptionalString(data, 'itemSummary', 200) &&
+        data.status is string && data.status.size() <= 20 && data.status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled'] &&
+        data.createdAtLabel is string && data.createdAtLabel.size() >= 1 && data.createdAtLabel.size() <= 60 &&
+        isOptionalString(data, 'acceptedByUid', 128) &&
+        isOptionalString(data, 'acceptedByPartnerId', 64) &&
+        isOptionalString(data, 'acceptedByName', 100) &&
+        isOptionalString(data, 'acceptedByPhone', 30) &&
+        isOptionalString(data, 'acceptedByBikeNumber', 40) &&
+        isOptionalString(data, 'partnerId', 64) &&
+        isOptionalString(data, 'partnerName', 100) &&
+        isOptionalString(data, 'partnerPhone', 30) &&
+        isOptionalString(data, 'riderId', 128) &&
+        isOptionalString(data, 'riderName', 100) &&
+        isOptionalString(data, 'riderPhone', 30) &&
+        isOptionalString(data, 'bikeNumber', 40) &&
+        isOptionalTimestampOrString(data, 'acceptedAt') &&
+        isOptionalTimestampOrString(data, 'pickedUpAt') &&
+        isOptionalTimestampOrString(data, 'deliveredAt') &&
+        isOptionalTimestampOrString(data, 'completedAt') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('bookingEpoch' in data) || (data.bookingEpoch is number && data.bookingEpoch >= 1));
+    }
+
+    function isValidPartner(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'uid', 'partnerId', 'name', 'phone', 'area',
+          'bikeNumber', 'passwordHash', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'partnerId', 'name', 'phone', 'area', 'bikeNumber',
+          'passwordHash', 'status', 'isOnline', 'lat', 'lng',
+          'lastLocationAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.partnerId is string && data.partnerId.size() >= 8 && data.partnerId.size() <= 16 && data.partnerId.matches('^SSP-[0-9]{4}$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.phone is string && data.phone.size() >= 10 && data.phone.size() <= 15 && data.phone.matches('^[0-9]{10,15}$') &&
+        data.area is string && data.area.size() >= 1 && data.area.size() <= 120 &&
+        data.bikeNumber is string && data.bikeNumber.size() >= 2 && data.bikeNumber.size() <= 30 &&
+        data.passwordHash is string && data.passwordHash.size() >= 100 && data.passwordHash.size() <= 140 && data.passwordHash.matches('^pbkdf2\\$[0-9a-f]{32}\\$[0-9a-f]{64}$') &&
+        data.status is string && data.status.size() <= 20 && data.status in ['pending', 'approved', 'rejected'] &&
+        (!('isOnline' in data) || data.isOnline is bool) &&
+        isOptionalNumber(data, 'lat', -90, 90) &&
+        isOptionalNumber(data, 'lng', -180, 180) &&
+        (!('lastLocationAt' in data) || data.lastLocationAt is timestamp || data.lastLocationAt is int || (data.lastLocationAt is string && data.lastLocationAt.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data, customerId) {
+      return data is map &&
+        data.keys().hasAll([
+          'uid', 'name', 'phone', 'location', 'pickupAddress',
+          'lastActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'name', 'phone', 'email', 'location', 'pickupAddress',
+          'lat', 'lng', 'source', 'createdAtLabel',
+          'lastActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.uid == customerId &&
+        data.name is string && data.name.size() <= 100 &&
+        data.phone is string && data.phone.size() <= 15 && data.phone.matches('^([0-9]{10,15})?$') &&
+        isOptionalString(data, 'email', 160) &&
+        data.location is string && data.location.size() <= 400 &&
+        data.pickupAddress is string && data.pickupAddress.size() <= 400 &&
+        isOptionalNumber(data, 'lat', -90, 90) &&
+        isOptionalNumber(data, 'lng', -180, 180) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 20 && data.source in ['app_open', 'gps', 'login', 'profile', 'booking'])) &&
+        isOptionalString(data, 'createdAtLabel', 60) &&
+        data.lastActive is timestamp &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isBookingCreateAction(data) {
+      return data.status in ['pending', 'searching_rider'] &&
+        !('acceptedByUid' in data) &&
+        !('acceptedByPartnerId' in data) &&
+        !('acceptedByName' in data) &&
+        !('acceptedByPhone' in data) &&
+        !('acceptedByBikeNumber' in data) &&
+        !('partnerId' in data) &&
+        !('partnerName' in data) &&
+        !('partnerPhone' in data) &&
+        !('riderId' in data) &&
+        !('riderName' in data) &&
+        !('riderPhone' in data) &&
+        !('bikeNumber' in data) &&
+        !('acceptedAt' in data) &&
+        !('pickedUpAt' in data) &&
+        !('deliveredAt' in data) &&
+        !('completedAt' in data) &&
+        !('rating' in data) &&
+        !('ratingTags' in data) &&
+        !('ratingComment' in data) &&
+        !('ratedAt' in data) &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time;
+    }
+
+    function isPartnerAcceptUpdate() {
+      return existing().status in ['pending', 'searching_rider'] &&
+        incoming().status == 'accepted' &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'acceptedByUid', 'acceptedByPartnerId', 'acceptedByName',
+          'acceptedByPhone', 'acceptedByBikeNumber',
+          'partnerId', 'partnerName', 'partnerPhone',
+          'riderId', 'riderName', 'riderPhone', 'bikeNumber',
+          'acceptedAt', 'updatedAt'
+        ]);
+    }
+
+    function isPartnerPickupUpdate() {
+      return existing().status == 'accepted' &&
+        incoming().status == 'picked_up' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'pickedUpAt', 'updatedAt']);
+    }
+
+    function isPartnerDeliverUpdate() {
+      return existing().status in ['accepted', 'picked_up'] &&
+        incoming().status in ['delivered', 'completed'] &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'deliveredAt', 'completedAt', 'updatedAt']);
+    }
+
+    function isCustomerCancelUpdate() {
+      return existing().status in ['pending', 'searching_rider'] &&
+        incoming().status == 'cancelled' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function isCustomerRatingUpdate() {
+      return existing().status in ['delivered', 'completed'] &&
+        !('rating' in existing()) &&
+        incoming().status == existing().status &&
+        'rating' in incoming() &&
+        incoming().rating is number &&
+        incoming().rating >= 1 &&
+        incoming().rating <= 5 &&
+        'ratedAt' in incoming() &&
+        incoming().ratedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'rating', 'ratingTags', 'ratingComment', 'ratedAt', 'updatedAt'
+        ]);
+    }
+
     match /ratings/{ratingId} {
       allow get: if isValidId(ratingId) && (existing().isPublic == true || isAdmin());
       allow list: if existing().isPublic == true;
@@ -53,6 +381,143 @@ service cloud.firestore {
         isValidTechnicianRating(incoming()) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'technician', 'rating', 'review', 'isPublic', 'timestamp']);
       allow delete: if isAdmin() && isValidId(ratingId);
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId);
+      allow list: if existing().status is string && existing().createdAt is timestamp;
+      allow create: if isValidId(bookingId) && isValidLegacyBooking(incoming()) && isBookingCreateAction(incoming());
+      allow update: if isValidId(bookingId) &&
+        isValidLegacyBooking(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            !(existing().status in ['delivered', 'completed', 'cancelled']) && (
+              isPartnerAcceptUpdate() ||
+              isPartnerPickupUpdate() ||
+              isPartnerDeliverUpdate()
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    match /sspart_bookings/{bookingId} {
+      allow get: if isValidId(bookingId);
+      allow list: if existing().status is string && existing().createdAt is timestamp;
+      allow create: if isValidId(bookingId) && isValidSspartBooking(incoming()) && isBookingCreateAction(incoming());
+      allow update: if isValidId(bookingId) &&
+        isValidSspartBooking(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().orderNumber == existing().orderNumber &&
+        (!('bookingId' in existing()) || incoming().bookingId == existing().bookingId) &&
+        (incoming().updatedAt == request.time || incoming().updatedAt == existing().updatedAt) && (
+          isAdmin() ||
+          isCustomerRatingUpdate() || (
+            !(existing().status in ['delivered', 'completed', 'cancelled']) && (
+              isPartnerAcceptUpdate() ||
+              isPartnerPickupUpdate() ||
+              isPartnerDeliverUpdate() ||
+              isCustomerCancelUpdate()
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    match /sspart_courier_dispatch/{dispatchId} {
+      allow get: if isValidId(dispatchId);
+      allow list: if existing().status is string && existing().createdAt is timestamp;
+      allow create: if isValidId(dispatchId) &&
+        isValidCourierDispatch(incoming()) &&
+        incoming().status in ['pending', 'searching_rider'] &&
+        !('acceptedByUid' in incoming()) &&
+        !('acceptedByPartnerId' in incoming()) &&
+        !('acceptedByName' in incoming()) &&
+        !('acceptedByPhone' in incoming()) &&
+        !('acceptedByBikeNumber' in incoming()) &&
+        !('partnerId' in incoming()) &&
+        !('partnerName' in incoming()) &&
+        !('partnerPhone' in incoming()) &&
+        !('riderId' in incoming()) &&
+        !('riderName' in incoming()) &&
+        !('riderPhone' in incoming()) &&
+        !('bikeNumber' in incoming()) &&
+        !('acceptedAt' in incoming()) &&
+        !('pickedUpAt' in incoming()) &&
+        !('deliveredAt' in incoming()) &&
+        !('completedAt' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(dispatchId) &&
+        isValidCourierDispatch(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().bookingId == existing().bookingId &&
+        (incoming().updatedAt == request.time || incoming().updatedAt == existing().updatedAt) && (
+          isAdmin() || (
+            !(existing().status in ['delivered', 'completed', 'cancelled']) && (
+              isPartnerAcceptUpdate() ||
+              isPartnerPickupUpdate() ||
+              isPartnerDeliverUpdate() ||
+              isCustomerCancelUpdate()
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(dispatchId);
+    }
+
+    match /sspart_partners/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if existing().uid is string && existing().partnerId is string;
+      allow create: if isValidId(userId) &&
+        isValidPartner(incoming()) &&
+        incoming().status == 'pending' &&
+        (!('isOnline' in incoming()) || incoming().isOnline == false) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) &&
+        isValidPartner(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().uid == existing().uid &&
+        incoming().passwordHash == existing().passwordHash &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isOnline', 'updatedAt'])) ||
+          (
+            existing().status == 'approved' &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['isOnline', 'lat', 'lng', 'lastLocationAt', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && (
+        isAdmin() ||
+        (customerId.matches('^cust_[a-zA-Z0-9_\\-]+$') && (resource == null || existing().uid == customerId))
+      );
+      allow list: if isAdmin() && existing().uid is string;
+      allow create: if isValidId(customerId) &&
+        isValidCustomer(incoming(), customerId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().lastActive == request.time;
+      allow update: if isValidId(customerId) &&
+        isValidCustomer(incoming(), customerId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().lastActive == request.time && (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'email', 'location', 'pickupAddress',
+            'lat', 'lng', 'source', 'createdAtLabel', 'lastActive', 'updatedAt'
+          ])
+        );
+      allow delete: if isAdmin() && isValidId(customerId);
     }
 
     match /admins/{adminId} {
