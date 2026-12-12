@@ -39,13 +39,16 @@ import {
 import {
   addDoc,
   BOOKING_EPOCH,
+  BOOKINGS_COLLECTION,
   buildBookingPayload,
   buildDispatchPayload,
+  buildLegacyBookingPayload,
   buildPartnerPayload,
   collection,
   CUSTOMERS_COLLECTION,
   db,
   doc,
+  getDoc,
   getDocs,
   handleFirestoreError,
   limit,
@@ -178,10 +181,13 @@ export function App() {
   const [bookings, setBookings] = useState<Booking[]>(() =>
     loadFromStorage<Booking[]>(STORAGE_KEYS.bookings, [])
   );
+  const [legacyBookings, setLegacyBookings] = useState<Booking[]>([]);
   const [partners, setPartners] = useState<PartnerProfile[]>(() =>
     loadFromStorage<PartnerProfile[]>(STORAGE_KEYS.partners, [])
   );
   const [dispatches, setDispatches] = useState<CourierDispatch[]>([]);
+  const [livePendingBookingsDispatches, setLivePendingBookingsDispatches] = useState<CourierDispatch[]>([]);
+  const [liveMyLegacyDispatches, setLiveMyLegacyDispatches] = useState<CourierDispatch[]>([]);
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
 
   const [isCareAuthenticated, setIsCareAuthenticated] = useState<boolean>(() =>
@@ -353,11 +359,32 @@ export function App() {
         }
       },
       (err) => {
-        console.warn('Bookings listener error:', err);
+        console.error('Firestore bookings listener error (sspart_bookings):', err);
       }
     );
     return () => unsub();
   }, [isCareAuthenticated, t.incomingAlertTitle]);
+
+  useEffect(() => {
+    const qLegacyBookings = query(
+      collection(db, BOOKINGS_COLLECTION),
+      orderBy('createdAt', 'desc'),
+      limit(120)
+    );
+    const unsub = onSnapshot(
+      qLegacyBookings,
+      (snap) => {
+        const mapped = snap.docs
+          .map((d) => mapBookingDoc(d))
+          .filter((b) => b.bookingEpoch === undefined || b.bookingEpoch >= BOOKING_EPOCH);
+        setLegacyBookings(mapped);
+      },
+      (err) => {
+        console.error('Firestore bookings collection listener error (bookings):', err);
+      }
+    );
+    return () => unsub();
+  }, []);
 
   const partnerSessionKey = partnerSession?.uid || partnerSession?.partnerId || '';
 
@@ -388,7 +415,7 @@ export function App() {
         }
       },
       (err) => {
-        console.warn('Partners listener error:', err);
+        console.error('Firestore partners listener error (sspart_partners):', err);
       }
     );
     return () => unsub();
@@ -409,11 +436,60 @@ export function App() {
         setDispatches(mapped);
       },
       (err) => {
-        console.warn('Dispatches listener error:', err);
+        console.error('Firestore dispatches listener error (sspart_courier_dispatch):', err);
       }
     );
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') {
+      setLivePendingBookingsDispatches([]);
+      setLiveMyLegacyDispatches([]);
+      return;
+    }
+    const qPendingBookings = query(
+      collection(db, BOOKINGS_COLLECTION),
+      where('status', '==', 'pending'),
+      limit(100)
+    );
+    const unsubPending = onSnapshot(
+      qPendingBookings,
+      (snap) => {
+        const mapped = snap.docs
+          .map((d) => mapDispatchDoc(d))
+          .filter((d) => d.bookingEpoch === undefined || d.bookingEpoch >= BOOKING_EPOCH)
+          .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+        setLivePendingBookingsDispatches(mapped);
+      },
+      (err) => {
+        console.error('Delivery Boy live bookings listener error (bookings pending):', err);
+      }
+    );
+
+    const qMyBookings = query(
+      collection(db, BOOKINGS_COLLECTION),
+      where('acceptedByUid', '==', partnerSession.uid),
+      limit(100)
+    );
+    const unsubMine = onSnapshot(
+      qMyBookings,
+      (snap) => {
+        const mapped = snap.docs
+          .map((d) => mapDispatchDoc(d))
+          .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+        setLiveMyLegacyDispatches(mapped);
+      },
+      (err) => {
+        console.error('Delivery Boy live bookings listener error (bookings mine):', err);
+      }
+    );
+
+    return () => {
+      unsubPending();
+      unsubMine();
+    };
+  }, [isDeliveryPortal, partnerSession]);
 
   useEffect(() => {
     if (!isCareAuthenticated) return;
@@ -431,7 +507,7 @@ export function App() {
         setCustomers(list);
       },
       (err) => {
-        console.warn('Customers directory listener skipped:', err);
+        console.error('Firestore customers directory listener error:', err);
         setCustomers([]);
       }
     );
@@ -462,7 +538,9 @@ export function App() {
             isOnline: true,
             lastLocationAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-          }).catch(() => {});
+          }).catch((err) => {
+            console.error('Partner GPS update Firestore error:', err);
+          });
         }
       },
       () => {
@@ -495,25 +573,66 @@ export function App() {
       if (d.bookingId) dispatchByBookingId.set(d.bookingId, d);
       if (d.orderNumber) dispatchByOrderNum.set(d.orderNumber, d);
     }
-    return bookings.map((b) => {
-      const matched =
+
+    const legacyByBookingId = new Map<string, Booking>();
+    const legacyByOrderNum = new Map<number, Booking>();
+    for (const lb of legacyBookings) {
+      if (lb.docId) legacyByBookingId.set(lb.docId, lb);
+      if (lb.bookingId) legacyByBookingId.set(lb.bookingId, lb);
+      if (lb.orderNumber) legacyByOrderNum.set(lb.orderNumber, lb);
+    }
+
+    const seenKeys = new Set<string>();
+    const merged: Booking[] = bookings.map((b): Booking => {
+      const key = b.docId || b.bookingId || String(b.orderNumber);
+      seenKeys.add(key);
+      const matchedDispatch =
         (b.docId ? dispatchByBookingId.get(b.docId) : undefined) ||
         (b.bookingId ? dispatchByBookingId.get(b.bookingId) : undefined) ||
         dispatchByOrderNum.get(b.orderNumber);
-      if (!matched) return b;
-      const shouldUseDispatchStatus = statusRank[matched.status] > statusRank[b.status];
-      const nextStatus = shouldUseDispatchStatus ? matched.status : b.status;
+      const matchedLegacy =
+        (b.docId ? legacyByBookingId.get(b.docId) : undefined) ||
+        (b.bookingId ? legacyByBookingId.get(b.bookingId) : undefined) ||
+        legacyByOrderNum.get(b.orderNumber);
+
+      let nextStatus = b.status;
+      if (matchedDispatch && statusRank[matchedDispatch.status] > statusRank[nextStatus]) {
+        nextStatus = matchedDispatch.status;
+      }
+      if (matchedLegacy && statusRank[matchedLegacy.status] > statusRank[nextStatus]) {
+        nextStatus = matchedLegacy.status;
+      }
+
       return {
         ...b,
         status: nextStatus,
-        acceptedByUid: b.acceptedByUid || matched.acceptedByUid,
-        acceptedByPartnerId: b.acceptedByPartnerId || matched.acceptedByPartnerId,
-        acceptedByName: b.acceptedByName || matched.acceptedByName,
-        acceptedByPhone: b.acceptedByPhone || matched.acceptedByPhone,
-        acceptedByBikeNumber: b.acceptedByBikeNumber || matched.acceptedByBikeNumber,
+        acceptedByUid:
+          b.acceptedByUid || matchedDispatch?.acceptedByUid || matchedLegacy?.acceptedByUid,
+        acceptedByPartnerId:
+          b.acceptedByPartnerId ||
+          matchedDispatch?.acceptedByPartnerId ||
+          matchedLegacy?.acceptedByPartnerId,
+        acceptedByName:
+          b.acceptedByName || matchedDispatch?.acceptedByName || matchedLegacy?.acceptedByName,
+        acceptedByPhone:
+          b.acceptedByPhone || matchedDispatch?.acceptedByPhone || matchedLegacy?.acceptedByPhone,
+        acceptedByBikeNumber:
+          b.acceptedByBikeNumber ||
+          matchedDispatch?.acceptedByBikeNumber ||
+          matchedLegacy?.acceptedByBikeNumber,
       };
     });
-  }, [bookings, dispatches, statusRank]);
+
+    for (const lb of legacyBookings) {
+      const key = lb.docId || lb.bookingId || String(lb.orderNumber);
+      if (!seenKeys.has(key) && !bookings.some((b) => b.orderNumber === lb.orderNumber)) {
+        seenKeys.add(key);
+        merged.push(lb);
+      }
+    }
+
+    return merged.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
+  }, [bookings, dispatches, legacyBookings, statusRank]);
 
   const liveTrackingBooking = useMemo(() => {
     if (!trackingBooking) return null;
@@ -543,21 +662,56 @@ export function App() {
     for (const b of syncedBookings) {
       if (b.docId) bookingStatusByDocId.set(b.docId, b.status);
     }
-    return dispatches.filter((d) => {
+
+    const combinedByKey = new Map<string, CourierDispatch>();
+    for (const d of dispatches) {
       const linkedStatus = bookingStatusByDocId.get(d.bookingId);
-      const effectiveStatus = linkedStatus && statusRank[linkedStatus] > statusRank[d.status] ? linkedStatus : d.status;
-      return effectiveStatus === 'pending' || effectiveStatus === 'searching_rider';
-    });
-  }, [isDeliveryPortal, partnerSession, dispatches, syncedBookings, statusRank]);
+      const effectiveStatus =
+        linkedStatus && statusRank[linkedStatus] > statusRank[d.status] ? linkedStatus : d.status;
+      if (effectiveStatus === 'pending' || effectiveStatus === 'searching_rider') {
+        const key = d.bookingId || d.docId;
+        combinedByKey.set(key, d);
+      }
+    }
+
+    for (const b of livePendingBookingsDispatches) {
+      const linkedStatus = bookingStatusByDocId.get(b.bookingId);
+      const effectiveStatus =
+        linkedStatus && statusRank[linkedStatus] > statusRank[b.status] ? linkedStatus : b.status;
+      if (effectiveStatus === 'pending' || effectiveStatus === 'searching_rider') {
+        const key = b.bookingId || b.docId;
+        if (!combinedByKey.has(key)) {
+          combinedByKey.set(key, b);
+        }
+      }
+    }
+
+    return Array.from(combinedByKey.values()).sort(
+      (a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0)
+    );
+  }, [isDeliveryPortal, partnerSession, dispatches, livePendingBookingsDispatches, syncedBookings, statusRank]);
 
   const myPartnerDispatches = useMemo(() => {
     if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return [];
-    return dispatches.filter(
-      (d) =>
+    const byKey = new Map<string, CourierDispatch>();
+    for (const d of dispatches) {
+      if (
         d.acceptedByUid === partnerSession.uid ||
         d.acceptedByPartnerId === partnerSession.partnerId
+      ) {
+        byKey.set(d.bookingId || d.docId, d);
+      }
+    }
+    for (const d of liveMyLegacyDispatches) {
+      const key = d.bookingId || d.docId;
+      if (!byKey.has(key)) {
+        byKey.set(key, d);
+      }
+    }
+    return Array.from(byKey.values()).sort(
+      (a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0)
     );
-  }, [isDeliveryPortal, dispatches, partnerSession]);
+  }, [isDeliveryPortal, dispatches, liveMyLegacyDispatches, partnerSession]);
 
   const myPartnerBookings = useMemo(() => {
     if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return [];
@@ -711,35 +865,25 @@ export function App() {
       const pickupOtp = payload.type === 'courier' ? generateOtp() : undefined;
 
       const bookingRef = doc(collection(db, SSPART_BOOKINGS_COLLECTION));
-      const firestorePayload = buildBookingPayload(
-        {
-          ...payload,
-          orderNumber: nextOrderNumber,
-          bookingId: bookingRef.id,
-          trackingId,
-          pickupOtp,
-          createdAtLabel,
-        },
-        clientId
-      );
+      const legacyBookingRef = doc(db, BOOKINGS_COLLECTION, bookingRef.id);
+      const bookingInput = {
+        ...payload,
+        orderNumber: nextOrderNumber,
+        bookingId: bookingRef.id,
+        trackingId,
+        pickupOtp,
+        createdAtLabel,
+      };
+      const firestorePayload = buildBookingPayload(bookingInput, clientId);
+      const legacyBookingPayload = buildLegacyBookingPayload(bookingRef.id, bookingInput, clientId);
 
       const batch = writeBatch(db);
+      batch.set(legacyBookingRef, legacyBookingPayload);
       batch.set(bookingRef, firestorePayload);
 
       if (payload.type === 'courier') {
         const dispatchRef = doc(collection(db, SSPART_COURIER_DISPATCH_COLLECTION));
-        const dispatchPayload = buildDispatchPayload(
-          bookingRef.id,
-          {
-            ...payload,
-            orderNumber: nextOrderNumber,
-            bookingId: bookingRef.id,
-            trackingId,
-            pickupOtp,
-            createdAtLabel,
-          },
-          clientId
-        );
+        const dispatchPayload = buildDispatchPayload(bookingRef.id, bookingInput, clientId);
         batch.set(dispatchRef, dispatchPayload);
       }
 
@@ -809,9 +953,64 @@ export function App() {
       playSoundEffect('success');
       showToast(t.bookingSuccessToast);
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, SSPART_BOOKINGS_COLLECTION);
+      console.error('Customer booking submit Firestore error:', err);
+      handleFirestoreError(err, OperationType.CREATE, BOOKINGS_COLLECTION);
     } finally {
       setIsSubmittingBooking(false);
+    }
+  };
+
+  const commitLifecycleUpdate = async (
+    targetBookingId: string,
+    targetDispatchDocId: string | undefined,
+    orderNumber: number | undefined,
+    fields: Record<string, unknown>
+  ) => {
+    const batch = writeBatch(db);
+    const matchedDispatch = dispatches.find(
+      (d) =>
+        (targetDispatchDocId && d.docId === targetDispatchDocId) ||
+        (targetBookingId && d.bookingId === targetBookingId) ||
+        (typeof orderNumber === 'number' && d.orderNumber === orderNumber)
+    );
+    const dispatchDocIds = new Set<string>();
+    if (matchedDispatch?.docId) dispatchDocIds.add(matchedDispatch.docId);
+
+    const candidateBookingId = targetBookingId || matchedDispatch?.bookingId || targetDispatchDocId || '';
+    const refsToCheck: ReturnType<typeof doc>[] = [];
+    if (candidateBookingId) {
+      refsToCheck.push(doc(db, BOOKINGS_COLLECTION, candidateBookingId));
+      refsToCheck.push(doc(db, SSPART_BOOKINGS_COLLECTION, candidateBookingId));
+    }
+    if (targetDispatchDocId && targetDispatchDocId !== candidateBookingId) {
+      refsToCheck.push(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, targetDispatchDocId));
+    }
+    for (const dId of dispatchDocIds) {
+      refsToCheck.push(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dId));
+    }
+
+    const snaps = await Promise.all(
+      refsToCheck.map(async (ref) => {
+        try {
+          const snap = await getDoc(ref);
+          return snap.exists() ? ref : null;
+        } catch (err) {
+          console.error('Firestore lifecycle lookup error:', ref.path, err);
+          return null;
+        }
+      })
+    );
+
+    const seenPaths = new Set<string>();
+    for (const ref of snaps) {
+      if (ref && !seenPaths.has(ref.path)) {
+        seenPaths.add(ref.path);
+        batch.update(ref, fields);
+      }
+    }
+
+    if (seenPaths.size > 0) {
+      await batch.commit();
     }
   };
 
@@ -822,25 +1021,12 @@ export function App() {
     );
     if (targetDocId) {
       try {
-        const batch = writeBatch(db);
-        batch.update(doc(db, SSPART_BOOKINGS_COLLECTION, targetDocId), {
+        await commitLifecycleUpdate(targetDocId, undefined, bookingId, {
           status,
           updatedAt: serverTimestamp(),
         });
-        const linkedDispatches = dispatches.filter(
-          (d) => d.bookingId === targetDocId || d.orderNumber === bookingId
-        );
-        for (const d of linkedDispatches) {
-          if (d.docId) {
-            batch.update(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, d.docId), {
-              status,
-              updatedAt: serverTimestamp(),
-            });
-          }
-        }
-        await batch.commit();
       } catch (err) {
-        console.warn('Firestore booking status update skipped:', err);
+        console.error('Firestore booking status update error:', err);
       }
     }
     showToast(t.statusUpdatedToast);
@@ -878,7 +1064,7 @@ export function App() {
       playSoundEffect('success');
       showToast(t.ratingSuccessToast);
     } catch (err) {
-      console.warn('Rating update warning:', err);
+      console.error('Firestore rating update error:', err);
       setRatingBooking(null);
       showToast(t.ratingSuccessToast);
     } finally {
@@ -971,6 +1157,7 @@ export function App() {
       showToast(t.partnerRegistrationPendingToast);
       return {ok: true, partner: created};
     } catch (err) {
+      console.error('Partner registration Firestore error:', err);
       const msg = err instanceof Error ? err.message : t.partnerAcceptGenericErrorToast;
       return {ok: false, error: msg};
     } finally {
@@ -1022,6 +1209,7 @@ export function App() {
       playSoundEffect('login');
       return {ok: true, partner: matched};
     } catch (err) {
+      console.error('Partner login Firestore error:', err);
       const msg = err instanceof Error ? err.message : t.partnerAcceptGenericErrorToast;
       return {ok: false, error: msg};
     } finally {
@@ -1044,7 +1232,6 @@ export function App() {
     if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return false;
     setClaimingDispatchId(dispatch.docId);
     try {
-      const batch = writeBatch(db);
       const riderFields = {
         status: 'accepted',
         acceptedByUid: partnerSession.uid,
@@ -1055,15 +1242,17 @@ export function App() {
         acceptedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
-      batch.update(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.docId), riderFields);
-      if (dispatch.bookingId) {
-        batch.update(doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId), riderFields);
-      }
-      await batch.commit();
+      await commitLifecycleUpdate(
+        dispatch.bookingId || dispatch.docId,
+        dispatch.docId,
+        dispatch.orderNumber,
+        riderFields
+      );
       playSoundEffect('success');
       showToast(t.partnerAcceptedToast);
       return true;
     } catch (err) {
+      console.error('Partner accept order Firestore error:', err);
       const msg = err instanceof Error ? err.message.toLowerCase() : '';
       if (msg.includes('permission')) {
         showToast(t.partnerAcceptPermissionErrorToast);
@@ -1082,21 +1271,21 @@ export function App() {
     if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return;
     setClaimingDispatchId(dispatch.bookingId);
     try {
-      const batch = writeBatch(db);
       const pickupFields = {
         status: 'picked_up',
         pickedUpAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
-      batch.update(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.docId), pickupFields);
-      if (dispatch.bookingId) {
-        batch.update(doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId), pickupFields);
-      }
-      await batch.commit();
+      await commitLifecycleUpdate(
+        dispatch.bookingId || dispatch.docId,
+        dispatch.docId,
+        dispatch.orderNumber,
+        pickupFields
+      );
       playSoundEffect('notify');
       showToast(t.statusUpdatedToast);
     } catch (err) {
-      console.warn('Pickup dispatch warning:', err);
+      console.error('Partner pickup dispatch Firestore error:', err);
       showToast(t.partnerAcceptGenericErrorToast);
     } finally {
       setClaimingDispatchId(null);
@@ -1107,22 +1296,22 @@ export function App() {
     if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return;
     setClaimingDispatchId(dispatch.bookingId);
     try {
-      const batch = writeBatch(db);
       const doneFields = {
         status: 'completed',
         deliveredAt: serverTimestamp(),
         completedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
-      batch.update(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.docId), doneFields);
-      if (dispatch.bookingId) {
-        batch.update(doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId), doneFields);
-      }
-      await batch.commit();
+      await commitLifecycleUpdate(
+        dispatch.bookingId || dispatch.docId,
+        dispatch.docId,
+        dispatch.orderNumber,
+        doneFields
+      );
       playSoundEffect('success');
       showToast(t.partnerCompletedToast);
     } catch (err) {
-      console.warn('Complete dispatch warning:', err);
+      console.error('Partner complete dispatch Firestore error:', err);
       showToast(t.partnerAcceptGenericErrorToast);
     } finally {
       setClaimingDispatchId(null);
@@ -1167,7 +1356,7 @@ export function App() {
           updatedAt: serverTimestamp(),
         });
       } catch (err) {
-        console.warn('Partner approval status sync skipped:', err);
+        console.error('Partner approval status Firestore error:', err);
       }
     }
     showToast(t.partnerStatusUpdatedToast);

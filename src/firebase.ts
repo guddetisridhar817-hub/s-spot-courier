@@ -25,6 +25,7 @@ import type {DocumentSnapshot, Firestore, FirestoreSettings} from 'firebase/fire
 import firebaseConfig from '@/firebase-applet-config.json';
 import type {Booking, BookingStatus, CourierDispatch, CourierMode, CustomerRecord, PartnerProfile} from './types';
 
+export const BOOKINGS_COLLECTION = 'bookings';
 export const SSPART_BOOKINGS_COLLECTION = 'sspart_bookings';
 export const SSPART_PARTNERS_COLLECTION = 'sspart_partners';
 export const SSPART_COURIER_DISPATCH_COLLECTION = 'sspart_courier_dispatch';
@@ -41,7 +42,8 @@ function createDb(): Firestore {
   const useSameOriginProxy =
     typeof window !== 'undefined' &&
     Boolean(window.location?.host) &&
-    !/\.(web\.app|firebaseapp\.com)$/i.test(window.location.hostname);
+    (/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname) ||
+      /\.run\.app$/i.test(window.location.hostname));
 
   const settings: ExtendedFirestoreSettings = {
     experimentalForceLongPolling: true,
@@ -140,6 +142,7 @@ async function testConnection() {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
+    console.error('Firestore connection test error:', error);
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
     }
@@ -280,6 +283,107 @@ export function buildBookingPayload(input: BookingCreateInput, ownerUid: string)
   }
   if (input.notes?.trim()) {
     payload.notes = clampStr(input.notes, FIELD_LIMITS.notesMax);
+  }
+
+  return payload;
+}
+
+export function buildLegacyBookingPayload(
+  bookingId: string,
+  input: BookingCreateInput,
+  ownerUid: string
+): Record<string, unknown> {
+  const cleanPhone = input.phone.replace(/\D/g, '').slice(-10);
+  if (!FIELD_LIMITS.phonePattern.test(cleanPhone)) {
+    throw new Error('Invalid customer phone number format.');
+  }
+  const cleanOwnerUid = clampStr(ownerUid, FIELD_LIMITS.ownerUidMax);
+  const orderNumber = Math.max(1000, Math.min(99999999, Math.round(input.orderNumber)));
+  const trackingId = clampStr(input.trackingId?.trim() || `SSP-${orderNumber}`, 64);
+  const cleanCustomer = clampStr(input.customer, FIELD_LIMITS.customerMax) || 'Customer';
+  const cleanAddress = clampStr(input.address, FIELD_LIMITS.addressMax) || 'Hyderabad';
+  const cleanPickupLoc =
+    clampStr(input.pickupLocality?.trim() || cleanAddress, 200) || 'Hyderabad Pickup';
+  const cleanDropLoc =
+    clampStr(
+      input.dropLocality?.trim() || (input.type === 'courier' ? cleanAddress : 'Home Service Visit'),
+      200
+    ) || 'Hyderabad Drop';
+  const fareAmount = Math.max(0, Math.min(100000, Math.round(input.estimatedAmount)));
+
+  const payload: Record<string, unknown> = {
+    orderNumber,
+    bookingId: clampStr(bookingId, FIELD_LIMITS.ownerUidMax),
+    trackingId,
+    ownerUid: cleanOwnerUid,
+    serviceId: clampStr(input.serviceId, 64),
+    serviceEn: clampStr(input.serviceEn, 120) || 'Service',
+    serviceTe: clampStr(input.serviceTe, 120) || 'Service',
+    type: input.type,
+    customer: cleanCustomer,
+    customerName: cleanCustomer,
+    phone: cleanPhone,
+    customerPhone: cleanPhone,
+    pickup: cleanPickupLoc,
+    drop: cleanDropLoc,
+    pickupLocality: cleanPickupLoc,
+    dropLocality: cleanDropLoc,
+    pickupAddress: clampStr(input.pickupLocality?.trim() || cleanAddress, 300) || 'Hyderabad',
+    dropAddress: clampStr(cleanDropLoc, 300) || 'Hyderabad',
+    address: cleanAddress,
+    estimatedAmount: fareAmount,
+    fare: fareAmount,
+    timeSlot: clampStr(input.timeSlot, 120) || 'asap',
+    status: 'pending',
+    createdAtLabel: clampStr(input.createdAtLabel, FIELD_LIMITS.createdAtLabelMax),
+    bookingEpoch: BOOKING_EPOCH,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (
+    typeof input.pickupLat === 'number' &&
+    !Number.isNaN(input.pickupLat) &&
+    input.pickupLat >= -90 &&
+    input.pickupLat <= 90
+  ) {
+    payload.pickupLat = Number(input.pickupLat.toFixed(6));
+  }
+  if (
+    typeof input.pickupLng === 'number' &&
+    !Number.isNaN(input.pickupLng) &&
+    input.pickupLng >= -180 &&
+    input.pickupLng <= 180
+  ) {
+    payload.pickupLng = Number(input.pickupLng.toFixed(6));
+  }
+  if (
+    typeof input.dropLat === 'number' &&
+    !Number.isNaN(input.dropLat) &&
+    input.dropLat >= -90 &&
+    input.dropLat <= 90
+  ) {
+    payload.dropLat = Number(input.dropLat.toFixed(6));
+  }
+  if (
+    typeof input.dropLng === 'number' &&
+    !Number.isNaN(input.dropLng) &&
+    input.dropLng >= -180 &&
+    input.dropLng <= 180
+  ) {
+    payload.dropLng = Number(input.dropLng.toFixed(6));
+  }
+  if (input.pickupOtp && /^[0-9]{4}$/.test(input.pickupOtp.trim())) {
+    payload.pickupOtp = input.pickupOtp.trim();
+  }
+  if (input.courierMode) {
+    payload.courierMode = input.courierMode;
+  }
+  if (typeof input.distanceKm === 'number' && !Number.isNaN(input.distanceKm)) {
+    payload.distanceKm = Math.max(0, Math.min(500, Math.round(input.distanceKm * 10) / 10));
+  }
+  if (input.notes?.trim()) {
+    payload.notes = clampStr(input.notes, 600);
   }
 
   return payload;
@@ -517,7 +621,7 @@ async function performCustomerSync(docId: string, input: CustomerSyncInput): Pro
       await setDoc(ref, createData);
     }
   } catch (err) {
-    console.warn('Customer directory sync skipped:', err);
+    console.error('Customer directory sync Firestore error:', err);
   }
 }
 
@@ -696,8 +800,8 @@ export function mapDispatchDoc(snap: DocumentSnapshot): CourierDispatch {
     rawMode === 'SameDayDelivery' || rawMode === 'Courier' ? rawMode : 'SpotDelivery';
   const orderNumber =
     typeof d.orderNumber === 'number' ? d.orderNumber : Math.floor(1000 + (createdAtMs % 9000));
-  const pickupLocality = pickStr(d.pickupLocality, d.pickup) ?? '';
-  const dropLocality = pickStr(d.dropLocality, d.drop) ?? '';
+  const pickupLocality = pickStr(d.pickupLocality, d.pickup, d.pickupAddress, d.address) ?? '';
+  const dropLocality = pickStr(d.dropLocality, d.drop, d.dropAddress) ?? '';
   const fareAmount =
     typeof d.estimatedAmount === 'number'
       ? d.estimatedAmount
@@ -726,7 +830,7 @@ export function mapDispatchDoc(snap: DocumentSnapshot): CourierDispatch {
     distanceKm: typeof d.distanceKm === 'number' ? d.distanceKm : 3,
     estimatedAmount: fareAmount,
     fare: fareAmount,
-    itemSummary: typeof d.itemSummary === 'string' ? d.itemSummary : undefined,
+    itemSummary: pickStr(d.itemSummary, d.notes),
     status: (typeof d.status === 'string' ? d.status : 'pending') as BookingStatus,
     createdAtLabel: typeof d.createdAtLabel === 'string' ? d.createdAtLabel : '',
     acceptedByUid: pickStr(d.acceptedByUid, d.riderId, d.partnerId),

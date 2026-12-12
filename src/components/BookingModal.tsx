@@ -186,29 +186,38 @@ export function BookingModal({
       .join(' · ')
       .slice(0, FIELD_LIMITS.notesMax);
 
-    await onConfirm(
-      {
-        serviceId: service.id,
-        serviceTe: service.te,
-        serviceEn: service.en,
-        customer: customerName.trim().slice(0, FIELD_LIMITS.customerMax),
-        phone: digits.slice(-10),
-        address: formattedAddress.slice(0, FIELD_LIMITS.addressMax),
-        pickupLocality: isCourier ? cleanPickup.slice(0, FIELD_LIMITS.localityMax) : undefined,
-        dropLocality: isCourier ? cleanDrop.slice(0, FIELD_LIMITS.localityMax) : undefined,
-        pickupLat: isCourier ? pickupCoord.lat : undefined,
-        pickupLng: isCourier ? pickupCoord.lng : undefined,
-        dropLat: isCourier ? dropCoord.lat : undefined,
-        dropLng: isCourier ? dropCoord.lng : undefined,
-        courierMode: isCourier ? courierMode : undefined,
-        distanceKm: isCourier ? effectiveDistKm : undefined,
-        estimatedAmount,
-        timeSlot: timeSlot.slice(0, FIELD_LIMITS.timeSlotMax),
-        notes: combinedNotes || undefined,
-        type: service.type,
-      },
-      {email: email.trim() || undefined}
-    );
+    try {
+      await onConfirm(
+        {
+          serviceId: service.id,
+          serviceTe: service.te,
+          serviceEn: service.en,
+          customer: customerName.trim().slice(0, FIELD_LIMITS.customerMax),
+          phone: digits.slice(-10),
+          address: formattedAddress.slice(0, FIELD_LIMITS.addressMax),
+          pickupLocality: isCourier ? cleanPickup.slice(0, FIELD_LIMITS.localityMax) : undefined,
+          dropLocality: isCourier ? cleanDrop.slice(0, FIELD_LIMITS.localityMax) : undefined,
+          pickupLat: isCourier ? pickupCoord.lat : undefined,
+          pickupLng: isCourier ? pickupCoord.lng : undefined,
+          dropLat: isCourier ? dropCoord.lat : undefined,
+          dropLng: isCourier ? dropCoord.lng : undefined,
+          courierMode: isCourier ? courierMode : undefined,
+          distanceKm: isCourier ? effectiveDistKm : undefined,
+          estimatedAmount,
+          timeSlot: timeSlot.slice(0, FIELD_LIMITS.timeSlotMax),
+          notes: combinedNotes || undefined,
+          type: service.type,
+        },
+        {email: email.trim() || undefined}
+      );
+    } catch (err) {
+      console.error('Booking submit UI error:', err);
+      setErrorMsg(
+        lang === 'te'
+          ? 'బుకింగ్ సేవ్ చేయడంలో సమస్య వచ్చింది. మళ్ళీ ప్రయత్నించండి.'
+          : 'Could not submit booking. Please check your connection and try again.'
+      );
+    }
   };
 
   return (

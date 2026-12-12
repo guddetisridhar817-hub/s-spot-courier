@@ -371,12 +371,18 @@
     },
     "LegacyBooking": {
       "title": "Legacy Booking Mirror",
-      "description": "Coordinated booking mirror in /bookings for backward compatibility.",
+      "description": "Coordinated booking record in /bookings synchronized atomically with customer booking submit and delivery partner live listeners.",
       "type": "object",
       "properties": {
         "orderNumber": {
           "type": "integer",
           "description": "Numeric order reference."
+        },
+        "bookingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
         "trackingId": {
           "type": "string",
@@ -406,15 +412,33 @@
           "type": "string",
           "enum": ["courier", "service"]
         },
+        "customer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
         "customerName": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100
         },
+        "phone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 30
+        },
         "customerPhone": {
           "type": "string",
           "minLength": 10,
           "maxLength": 30
+        },
+        "pickup": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "drop": {
+          "type": "string",
+          "maxLength": 400
         },
         "pickupLocality": {
           "type": "string",
@@ -452,6 +476,7 @@
         },
         "distanceKm": { "type": "number" },
         "estimatedAmount": { "type": "number" },
+        "fare": { "type": "number" },
         "timeSlot": { "type": "string", "maxLength": 120 },
         "notes": { "type": "string", "maxLength": 600 },
         "status": {
@@ -463,6 +488,21 @@
         "acceptedByName": { "type": "string", "maxLength": 100 },
         "acceptedByPhone": { "type": "string", "maxLength": 30 },
         "acceptedByBikeNumber": { "type": "string", "maxLength": 40 },
+        "partnerId": { "type": "string", "maxLength": 64 },
+        "partnerName": { "type": "string", "maxLength": 100 },
+        "partnerPhone": { "type": "string", "maxLength": 30 },
+        "riderId": { "type": "string", "maxLength": 128 },
+        "riderName": { "type": "string", "maxLength": 100 },
+        "riderPhone": { "type": "string", "maxLength": 30 },
+        "bikeNumber": { "type": "string", "maxLength": 40 },
+        "acceptedAt": { "type": "string", "format": "date-time" },
+        "pickedUpAt": { "type": "string", "format": "date-time" },
+        "deliveredAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "rating": { "type": "number" },
+        "ratingTags": { "type": "array" },
+        "ratingComment": { "type": "string", "maxLength": 400 },
+        "ratedAt": { "type": "string", "format": "date-time" },
         "createdAtLabel": { "type": "string", "maxLength": 60 },
         "bookingEpoch": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },

@@ -60,24 +60,33 @@ service cloud.firestore {
           'pickupAddress', 'dropAddress', 'address', 'status', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'orderNumber', 'trackingId', 'ownerUid', 'serviceId', 'serviceEn', 'serviceTe',
-          'type', 'customerName', 'customerPhone', 'pickupLocality', 'dropLocality',
-          'pickupAddress', 'dropAddress', 'address', 'pickupLat', 'pickupLng',
-          'dropLat', 'dropLng', 'pickupOtp', 'courierMode', 'distanceKm',
-          'estimatedAmount', 'timeSlot', 'notes', 'status',
+          'orderNumber', 'bookingId', 'trackingId', 'ownerUid', 'serviceId', 'serviceEn', 'serviceTe',
+          'type', 'customer', 'customerName', 'phone', 'customerPhone', 'pickup', 'drop',
+          'pickupLocality', 'dropLocality', 'pickupAddress', 'dropAddress', 'address',
+          'pickupLat', 'pickupLng', 'dropLat', 'dropLng', 'pickupOtp', 'courierMode',
+          'distanceKm', 'estimatedAmount', 'fare', 'timeSlot', 'notes', 'status',
           'acceptedByUid', 'acceptedByPartnerId', 'acceptedByName',
-          'acceptedByPhone', 'acceptedByBikeNumber', 'createdAtLabel',
-          'bookingEpoch', 'createdAt', 'updatedAt'
+          'acceptedByPhone', 'acceptedByBikeNumber',
+          'partnerId', 'partnerName', 'partnerPhone',
+          'riderId', 'riderName', 'riderPhone', 'bikeNumber',
+          'acceptedAt', 'pickedUpAt', 'deliveredAt', 'completedAt',
+          'rating', 'ratingTags', 'ratingComment', 'ratedAt',
+          'createdAtLabel', 'bookingEpoch', 'createdAt', 'updatedAt'
         ]) &&
         data.orderNumber is int && data.orderNumber >= 100 && data.orderNumber <= 999999999 &&
+        (!('bookingId' in data) || (data.bookingId is string && data.bookingId.size() >= 1 && data.bookingId.size() <= 128 && data.bookingId.matches('^[a-zA-Z0-9_\\-]+$'))) &&
         data.trackingId is string && data.trackingId.size() >= 3 && data.trackingId.size() <= 64 &&
         isOptionalString(data, 'ownerUid', 128) &&
         data.serviceId is string && data.serviceId.size() >= 1 && data.serviceId.size() <= 64 &&
         data.serviceEn is string && data.serviceEn.size() >= 1 && data.serviceEn.size() <= 120 &&
         data.serviceTe is string && data.serviceTe.size() >= 1 && data.serviceTe.size() <= 120 &&
         data.type is string && data.type in ['courier', 'service'] &&
+        isOptionalString(data, 'customer', 100) &&
         data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        isOptionalString(data, 'phone', 30) &&
         data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 30 &&
+        isOptionalString(data, 'pickup', 400) &&
+        isOptionalString(data, 'drop', 400) &&
         data.pickupLocality is string && data.pickupLocality.size() >= 1 && data.pickupLocality.size() <= 200 &&
         data.dropLocality is string && data.dropLocality.size() >= 1 && data.dropLocality.size() <= 200 &&
         data.pickupAddress is string && data.pickupAddress.size() >= 1 && data.pickupAddress.size() <= 300 &&
@@ -91,6 +100,7 @@ service cloud.firestore {
         (!('courierMode' in data) || (data.courierMode is string && data.courierMode in ['SpotDelivery', 'SameDayDelivery', 'Courier'])) &&
         isOptionalNumber(data, 'distanceKm', 0, 500) &&
         isOptionalNumber(data, 'estimatedAmount', 0, 100000) &&
+        isOptionalNumber(data, 'fare', 0, 100000) &&
         isOptionalString(data, 'timeSlot', 120) &&
         isOptionalString(data, 'notes', 600) &&
         data.status is string && data.status in ['pending', 'searching_rider', 'accepted', 'picked_up', 'delivered', 'completed', 'cancelled'] &&
@@ -99,6 +109,21 @@ service cloud.firestore {
         isOptionalString(data, 'acceptedByName', 100) &&
         isOptionalString(data, 'acceptedByPhone', 30) &&
         isOptionalString(data, 'acceptedByBikeNumber', 40) &&
+        isOptionalString(data, 'partnerId', 64) &&
+        isOptionalString(data, 'partnerName', 100) &&
+        isOptionalString(data, 'partnerPhone', 30) &&
+        isOptionalString(data, 'riderId', 128) &&
+        isOptionalString(data, 'riderName', 100) &&
+        isOptionalString(data, 'riderPhone', 30) &&
+        isOptionalString(data, 'bikeNumber', 40) &&
+        isOptionalTimestampOrString(data, 'acceptedAt') &&
+        isOptionalTimestampOrString(data, 'pickedUpAt') &&
+        isOptionalTimestampOrString(data, 'deliveredAt') &&
+        isOptionalTimestampOrString(data, 'completedAt') &&
+        isOptionalNumber(data, 'rating', 1, 5) &&
+        (!('ratingTags' in data) || (data.ratingTags is list && data.ratingTags.size() <= 10 && (data.ratingTags.size() == 0 || (data.ratingTags[0] is string && data.ratingTags[0].size() <= 50)))) &&
+        isOptionalString(data, 'ratingComment', 400) &&
+        (!('ratedAt' in data) || data.ratedAt is timestamp) &&
         isOptionalString(data, 'createdAtLabel', 60) &&
         (!('bookingEpoch' in data) || (data.bookingEpoch is int && data.bookingEpoch >= 1)) &&
         data.createdAt is timestamp &&
@@ -390,12 +415,15 @@ service cloud.firestore {
       allow update: if isValidId(bookingId) &&
         isValidLegacyBooking(incoming()) &&
         incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time && (
-          isAdmin() || (
+        incoming().orderNumber == existing().orderNumber &&
+        (incoming().updatedAt == request.time || incoming().updatedAt == existing().updatedAt) && (
+          isAdmin() ||
+          isCustomerRatingUpdate() || (
             !(existing().status in ['delivered', 'completed', 'cancelled']) && (
               isPartnerAcceptUpdate() ||
               isPartnerPickupUpdate() ||
-              isPartnerDeliverUpdate()
+              isPartnerDeliverUpdate() ||
+              isCustomerCancelUpdate()
             )
           )
         );
