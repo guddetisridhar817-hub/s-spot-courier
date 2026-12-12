@@ -91,8 +91,13 @@ import {
 } from './utils/audio';
 import {hashPartnerPassword, verifyPartnerPassword} from './utils/crypto';
 import {
+  getCanonicalPathForView,
+  isDeliveryPortalPathname,
+  normalizePathname,
+  resolveViewFromLocation,
+} from './utils/routing';
+import {
   getOrCreateClientId,
-  isCareQueryMode,
   loadFromStorage,
   STORAGE_KEYS,
 } from './utils/storage';
@@ -112,7 +117,46 @@ export function App() {
   const [lang, setLang] = useState<Lang>(() => loadFromStorage<Lang>(STORAGE_KEYS.lang, 'te'));
   const t = translations[lang];
 
-  const [view, setView] = useState<ViewMode>(() => (isCareQueryMode() ? 'admin' : 'customer'));
+  const [isDeliveryPortal, setIsDeliveryPortal] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? isDeliveryPortalPathname(window.location.pathname, window.location.search)
+      : false
+  );
+  const [view, setViewState] = useState<ViewMode>(() => resolveViewFromLocation());
+  const setView = useCallback(
+    (nextView: ViewMode) => {
+      if (isDeliveryPortal) {
+        setViewState('partner');
+        return;
+      }
+      if (nextView === 'partner') {
+        return;
+      }
+      setViewState(nextView);
+      if (typeof window !== 'undefined') {
+        const nextPath = getCanonicalPathForView(nextView, window.location.pathname);
+        if (normalizePathname(window.location.pathname) !== nextPath) {
+          window.history.pushState(null, '', nextPath);
+        }
+      }
+    },
+    [isDeliveryPortal]
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const deliveryRoute = isDeliveryPortalPathname(
+        window.location.pathname,
+        window.location.search
+      );
+      setIsDeliveryPortal(deliveryRoute);
+      setViewState(resolveViewFromLocation(window.location.pathname, window.location.search));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const [showSplash, setShowSplash] = useState(true);
   const [showCelebration, setShowCelebration] = useState(false);
 
@@ -235,7 +279,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (showSplash) return;
+    if (showSplash || isDeliveryPortal || view === 'admin') return;
     const dismissed = loadFromStorage<boolean>(STORAGE_KEYS.celebrationDismissed, false);
     if (dismissed) return;
     setShowCelebration(true);
@@ -248,9 +292,10 @@ export function App() {
       }
     }, 6000);
     return () => window.clearTimeout(hideTimer);
-  }, [showSplash]);
+  }, [showSplash, isDeliveryPortal, view]);
 
   useEffect(() => {
+    if (isDeliveryPortal) return;
     void syncCustomerDirectory({
       docId: clientId,
       name: userProfile.name,
@@ -314,7 +359,12 @@ export function App() {
     return () => unsub();
   }, [isCareAuthenticated, t.incomingAlertTitle]);
 
+  const partnerSessionKey = partnerSession?.uid || partnerSession?.partnerId || '';
+
   useEffect(() => {
+    if (!isDeliveryPortal && !(view === 'admin' && isCareAuthenticated)) {
+      return;
+    }
     const qPartners = query(collection(db, SSPART_PARTNERS_COLLECTION), limit(150));
     const unsub = onSnapshot(
       qPartners,
@@ -323,9 +373,9 @@ export function App() {
           .map((d) => mapPartnerDoc(d))
           .filter((p): p is PartnerProfile => Boolean(p));
         setPartners(list);
-        if (partnerSession) {
+        if (partnerSessionKey) {
           const updated = list.find(
-            (p) => p.uid === partnerSession.uid || p.partnerId === partnerSession.partnerId
+            (p) => p.uid === partnerSessionKey || p.partnerId === partnerSessionKey
           );
           if (updated) {
             setPartnerSession(updated);
@@ -342,7 +392,7 @@ export function App() {
       }
     );
     return () => unsub();
-  }, [partnerSession]);
+  }, [isDeliveryPortal, view, isCareAuthenticated, partnerSessionKey]);
 
   useEffect(() => {
     const qDispatches = query(
@@ -389,7 +439,7 @@ export function App() {
   }, [isCareAuthenticated]);
 
   useEffect(() => {
-    if (view !== 'partner' || !partnerSession || partnerSession.status !== 'approved') return;
+    if (!isDeliveryPortal || view !== 'partner' || !partnerSession || partnerSession.status !== 'approved') return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setRiderGpsStatus('unsupported');
       setRiderCoords(resolveLocalityCoord(partnerSession.area));
@@ -486,6 +536,9 @@ export function App() {
   }, [syncedBookings, clientId, loggedInPhone, userProfile.phone]);
 
   const availableDispatches = useMemo(() => {
+    if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') {
+      return [];
+    }
     const bookingStatusByDocId = new Map<string, BookingStatus>();
     for (const b of syncedBookings) {
       if (b.docId) bookingStatusByDocId.set(b.docId, b.status);
@@ -495,25 +548,25 @@ export function App() {
       const effectiveStatus = linkedStatus && statusRank[linkedStatus] > statusRank[d.status] ? linkedStatus : d.status;
       return effectiveStatus === 'pending' || effectiveStatus === 'searching_rider';
     });
-  }, [dispatches, syncedBookings, statusRank]);
+  }, [isDeliveryPortal, partnerSession, dispatches, syncedBookings, statusRank]);
 
   const myPartnerDispatches = useMemo(() => {
-    if (!partnerSession) return [];
+    if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return [];
     return dispatches.filter(
       (d) =>
         d.acceptedByUid === partnerSession.uid ||
         d.acceptedByPartnerId === partnerSession.partnerId
     );
-  }, [dispatches, partnerSession]);
+  }, [isDeliveryPortal, dispatches, partnerSession]);
 
   const myPartnerBookings = useMemo(() => {
-    if (!partnerSession) return [];
+    if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return [];
     return syncedBookings.filter(
       (b) =>
         b.acceptedByUid === partnerSession.uid ||
         b.acceptedByPartnerId === partnerSession.partnerId
     );
-  }, [syncedBookings, partnerSession]);
+  }, [isDeliveryPortal, syncedBookings, partnerSession]);
 
   const requestOpenBooking = useCallback(
     (prefill: BookingModalPrefill) => {
@@ -988,7 +1041,7 @@ export function App() {
   };
 
   const handleAcceptDispatch = async (dispatch: CourierDispatch): Promise<boolean> => {
-    if (!partnerSession) return false;
+    if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return false;
     setClaimingDispatchId(dispatch.docId);
     try {
       const batch = writeBatch(db);
@@ -999,6 +1052,7 @@ export function App() {
         acceptedByName: partnerSession.name,
         acceptedByPhone: partnerSession.phone,
         acceptedByBikeNumber: partnerSession.bikeNumber,
+        acceptedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
       batch.update(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.docId), riderFields);
@@ -1024,10 +1078,42 @@ export function App() {
     }
   };
 
-  const handleCompleteDispatch = async (dispatch: CourierDispatch) => {
+  const handlePickupDispatch = async (dispatch: CourierDispatch) => {
+    if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return;
+    setClaimingDispatchId(dispatch.bookingId);
     try {
       const batch = writeBatch(db);
-      const doneFields = {status: 'completed', updatedAt: serverTimestamp()};
+      const pickupFields = {
+        status: 'picked_up',
+        pickedUpAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      batch.update(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.docId), pickupFields);
+      if (dispatch.bookingId) {
+        batch.update(doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId), pickupFields);
+      }
+      await batch.commit();
+      playSoundEffect('notify');
+      showToast(t.statusUpdatedToast);
+    } catch (err) {
+      console.warn('Pickup dispatch warning:', err);
+      showToast(t.partnerAcceptGenericErrorToast);
+    } finally {
+      setClaimingDispatchId(null);
+    }
+  };
+
+  const handleCompleteDispatch = async (dispatch: CourierDispatch) => {
+    if (!isDeliveryPortal || !partnerSession || partnerSession.status !== 'approved') return;
+    setClaimingDispatchId(dispatch.bookingId);
+    try {
+      const batch = writeBatch(db);
+      const doneFields = {
+        status: 'completed',
+        deliveredAt: serverTimestamp(),
+        completedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
       batch.update(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dispatch.docId), doneFields);
       if (dispatch.bookingId) {
         batch.update(doc(db, SSPART_BOOKINGS_COLLECTION, dispatch.bookingId), doneFields);
@@ -1038,6 +1124,8 @@ export function App() {
     } catch (err) {
       console.warn('Complete dispatch warning:', err);
       showToast(t.partnerAcceptGenericErrorToast);
+    } finally {
+      setClaimingDispatchId(null);
     }
   };
 
@@ -1200,80 +1288,96 @@ export function App() {
 
       <header className="sticky top-0 z-40 glass-header">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2.5">
-          <button
-            type="button"
-            onClick={() => setView('customer')}
-            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
-          >
-            <BrandLogo className="w-10 h-10 ring-1 ring-slate-200 shadow-xs" />
-            <div className="min-w-0">
-              <p className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate">
-                {t.brand}
-              </p>
-              <p className="text-[11px] font-medium text-slate-500 truncate">{t.subtitle}</p>
+          {isDeliveryPortal ? (
+            <div className="flex items-center gap-2.5 min-w-0 text-left">
+              <BrandLogo className="w-10 h-10 ring-1 ring-slate-200 shadow-xs" />
+              <div className="min-w-0">
+                <p className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate">
+                  {t.brand}
+                </p>
+                <p className="text-[11px] font-bold text-[#1D6FB8] truncate">
+                  {t.partnerPortalTitle}
+                </p>
+              </div>
             </div>
-          </button>
-
-          <nav className="hidden lg:flex items-center gap-1.5">
+          ) : (
             <button
               type="button"
               onClick={() => setView('customer')}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                view === 'customer'
-                  ? 'bg-blue-50 text-[#2563EB]'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
+              className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
             >
-              {t.navHome}
+              <BrandLogo className="w-10 h-10 ring-1 ring-slate-200 shadow-xs" />
+              <div className="min-w-0">
+                <p className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate">
+                  {t.brand}
+                </p>
+                <p className="text-[11px] font-medium text-slate-500 truncate">{t.subtitle}</p>
+              </div>
             </button>
-            <button
-              type="button"
-              onClick={() => setView('my-bookings')}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                view === 'my-bookings'
-                  ? 'bg-blue-50 text-[#2563EB]'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {t.navBookings}
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('technicians')}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                view === 'technicians'
-                  ? 'bg-blue-50 text-[#2563EB]'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {lang === 'te' ? 'టెక్నీషియన్లు' : 'Technicians'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('admin')}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                view === 'admin'
-                  ? 'bg-blue-50 text-[#2563EB]'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              {t.navAdmin}
-            </button>
-            <a
-              href="https://play.google.com/store/apps/details?id=com.ridego.passenger"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-slate-900 text-xs font-extrabold inline-flex items-center gap-1.5"
-            >
-              <img
-                src={RIDEGO_LOGO_URL}
-                alt="RideGo Mobility"
-                referrerPolicy="no-referrer"
-                className="w-5 h-5 rounded-full object-cover"
-              />
-              <span>RideGo</span>
-            </a>
-          </nav>
+          )}
+
+          {!isDeliveryPortal && (
+            <nav className="hidden lg:flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setView('customer')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  view === 'customer'
+                    ? 'bg-blue-50 text-[#2563EB]'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {t.navHome}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('my-bookings')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  view === 'my-bookings'
+                    ? 'bg-blue-50 text-[#2563EB]'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {t.navBookings}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('technicians')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  view === 'technicians'
+                    ? 'bg-blue-50 text-[#2563EB]'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {lang === 'te' ? 'టెక్నీషియన్లు' : 'Technicians'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('admin')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  view === 'admin'
+                    ? 'bg-blue-50 text-[#2563EB]'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {t.navAdmin}
+              </button>
+              <a
+                href="https://play.google.com/store/apps/details?id=com.ridego.passenger"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-slate-900 text-xs font-extrabold inline-flex items-center gap-1.5"
+              >
+                <img
+                  src={RIDEGO_LOGO_URL}
+                  alt="RideGo Mobility"
+                  referrerPolicy="no-referrer"
+                  className="w-5 h-5 rounded-full object-cover"
+                />
+                <span>RideGo</span>
+              </a>
+            </nav>
+          )}
 
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -1284,80 +1388,26 @@ export function App() {
               {t.langToggle}
             </button>
 
-            <button
-              type="button"
-              onClick={() => setView(loggedInPhone ? 'profile' : 'login')}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#EA580C] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer tap-spring"
-            >
-              <User className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{loggedInPhone ? t.navProfile : t.navLogin}</span>
-            </button>
+            {!isDeliveryPortal && (
+              <button
+                type="button"
+                onClick={() => setView(loggedInPhone ? 'profile' : 'login')}
+                className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#EA580C] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer tap-spring"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{loggedInPhone ? t.navProfile : t.navLogin}</span>
+              </button>
+            )}
           </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 pb-28 lg:pb-12">
-        {view === 'customer' && (
-          <HomeView
-            lang={lang}
-            onSelectService={handleSelectService}
-            onOpenCourierFlow={() => setShowSpotCourierModal(true)}
-            onOpenTechnicians={() => setView('technicians')}
-            onOpenAppInfoRates={() => setShowAppInfoRates(true)}
-            onNotify={showToast}
-            onOpenMyBookings={() => setView('my-bookings')}
-          />
-        )}
-
-        {view === 'technicians' && (
-          <TechniciansPage
-            lang={lang}
-            onSelectService={(svc) => handleSelectService(svc)}
-            onBackToHome={() => setView('customer')}
-          />
-        )}
-
-        {view === 'my-bookings' && (
-          <MyBookingsView
-            lang={lang}
-            bookings={myBookings}
-            lastConfirmedBooking={lastConfirmedBooking}
-            onDismissConfirmedBanner={() => setLastConfirmedBooking(null)}
-            onCancelBooking={(id, docId) => void handleUpdateStatus(id, 'cancelled', docId)}
-            onRateBooking={(b) => setRatingBooking(b)}
-            onTrackBooking={(b) => setTrackingBooking(b)}
-            onRebook={(svc) => handleSelectService(svc)}
-            onExploreServices={() => setView('customer')}
-          />
-        )}
-
-        {view === 'profile' && (
-          <ProfileView
-            lang={lang}
-            profile={userProfile}
-            savedAddresses={savedAddresses}
-            loggedInPhone={loggedInPhone}
-            onSaveProfile={handleSaveProfile}
-            onAddAddress={handleAddAddress}
-            onRemoveAddress={handleRemoveAddress}
-            onSwitchToAdmin={() => setView('admin')}
-            onOpenLogin={() => setView('login')}
-            onLogout={handleCustomerLogout}
-          />
-        )}
-
-        {view === 'login' && (
-          <CustomerLoginModal
-            lang={lang}
-            profile={userProfile}
-            loggedInPhone={loggedInPhone}
-            onLoginSuccess={handleLoginSuccess}
-            onLogout={handleCustomerLogout}
-            onBackToHome={() => setView('customer')}
-          />
-        )}
-
-        {view === 'partner' && (
+      <main
+        className={`flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-5 sm:py-8 ${
+          isDeliveryPortal ? 'pb-12' : 'pb-28 lg:pb-12'
+        }`}
+      >
+        {isDeliveryPortal ? (
           <PartnerPortalView
             lang={lang}
             partnerProfile={partnerSession}
@@ -1377,31 +1427,93 @@ export function App() {
             onLoginPartner={handleLoginPartner}
             onPartnerLogout={handlePartnerLogout}
             onAcceptDispatch={handleAcceptDispatch}
+            onPickupDispatch={handlePickupDispatch}
             onCompleteDispatch={handleCompleteDispatch}
-            onBackToCustomer={() => setView('customer')}
           />
-        )}
+        ) : (
+          <>
+            {view === 'customer' && (
+              <HomeView
+                lang={lang}
+                onSelectService={handleSelectService}
+                onOpenCourierFlow={() => setShowSpotCourierModal(true)}
+                onOpenTechnicians={() => setView('technicians')}
+                onOpenAppInfoRates={() => setShowAppInfoRates(true)}
+                onNotify={showToast}
+                onOpenMyBookings={() => setView('my-bookings')}
+              />
+            )}
 
-        {view === 'admin' && (
-          <CareAdminView
-            lang={lang}
-            bookings={syncedBookings}
-            partners={partners}
-            customers={customers}
-            isCareAuthenticated={isCareAuthenticated}
-            isRinging={isRinging}
-            activeAlertBooking={activeAlertBooking}
-            alertsReady={alertsReady}
-            onCareLogin={handleCareLogin}
-            onCareLogout={handleCareLogout}
-            onEnableAlerts={handleEnableAlerts}
-            onTestAlert={handleTestAlert}
-            onStopRingtone={handleStopRingtone}
-            onUpdateStatus={(id, status, docId) => void handleUpdateStatus(id, status, docId)}
-            onUpdatePartnerStatus={(uid, status) => void handleUpdatePartnerStatus(uid, status)}
-            onCopyPhone={handleCopyPhone}
-            onBackToCustomer={() => setView('customer')}
-          />
+            {view === 'technicians' && (
+              <TechniciansPage
+                lang={lang}
+                onSelectService={(svc) => handleSelectService(svc)}
+                onBackToHome={() => setView('customer')}
+              />
+            )}
+
+            {view === 'my-bookings' && (
+              <MyBookingsView
+                lang={lang}
+                bookings={myBookings}
+                lastConfirmedBooking={lastConfirmedBooking}
+                onDismissConfirmedBanner={() => setLastConfirmedBooking(null)}
+                onCancelBooking={(id, docId) => void handleUpdateStatus(id, 'cancelled', docId)}
+                onRateBooking={(b) => setRatingBooking(b)}
+                onTrackBooking={(b) => setTrackingBooking(b)}
+                onRebook={(svc) => handleSelectService(svc)}
+                onExploreServices={() => setView('customer')}
+              />
+            )}
+
+            {view === 'profile' && (
+              <ProfileView
+                lang={lang}
+                profile={userProfile}
+                savedAddresses={savedAddresses}
+                loggedInPhone={loggedInPhone}
+                onSaveProfile={handleSaveProfile}
+                onAddAddress={handleAddAddress}
+                onRemoveAddress={handleRemoveAddress}
+                onSwitchToAdmin={() => setView('admin')}
+                onOpenLogin={() => setView('login')}
+                onLogout={handleCustomerLogout}
+              />
+            )}
+
+            {view === 'login' && (
+              <CustomerLoginModal
+                lang={lang}
+                profile={userProfile}
+                loggedInPhone={loggedInPhone}
+                onLoginSuccess={handleLoginSuccess}
+                onLogout={handleCustomerLogout}
+                onBackToHome={() => setView('customer')}
+              />
+            )}
+
+            {view === 'admin' && (
+              <CareAdminView
+                lang={lang}
+                bookings={syncedBookings}
+                partners={partners}
+                customers={customers}
+                isCareAuthenticated={isCareAuthenticated}
+                isRinging={isRinging}
+                activeAlertBooking={activeAlertBooking}
+                alertsReady={alertsReady}
+                onCareLogin={handleCareLogin}
+                onCareLogout={handleCareLogout}
+                onEnableAlerts={handleEnableAlerts}
+                onTestAlert={handleTestAlert}
+                onStopRingtone={handleStopRingtone}
+                onUpdateStatus={(id, status, docId) => void handleUpdateStatus(id, status, docId)}
+                onUpdatePartnerStatus={(uid, status) => void handleUpdatePartnerStatus(uid, status)}
+                onCopyPhone={handleCopyPhone}
+                onBackToCustomer={() => setView('customer')}
+              />
+            )}
+          </>
         )}
       </main>
 
@@ -1422,18 +1534,20 @@ export function App() {
               <Phone className="w-3.5 h-3.5" />
               <span>{CARE_PHONE}</span>
             </a>
-            <button
-              type="button"
-              onClick={() => setShowAppInfoRates(true)}
-              className="font-semibold text-[#2563EB] hover:underline cursor-pointer"
-            >
-              App Info &amp; Rates
-            </button>
+            {!isDeliveryPortal && (
+              <button
+                type="button"
+                onClick={() => setShowAppInfoRates(true)}
+                className="font-semibold text-[#2563EB] hover:underline cursor-pointer"
+              >
+                App Info &amp; Rates
+              </button>
+            )}
           </div>
         </div>
       </footer>
 
-      {view !== 'admin' && view !== 'partner' && !anyModalOpen && (
+      {!isDeliveryPortal && view !== 'admin' && view !== 'partner' && !anyModalOpen && (
         <button
           type="button"
           onClick={() => setShowMenuModal(true)}
@@ -1445,162 +1559,168 @@ export function App() {
         </button>
       )}
 
-      <nav
-        aria-label="Mobile bottom navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1.5 grid grid-cols-5 items-end gap-1 shadow-[0_-8px_28px_-12px_rgba(15,23,42,0.18)]"
-      >
-        <button
-          type="button"
-          onClick={() => setView('customer')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold cursor-pointer ${
-            view === 'customer' ? 'text-[#2563EB]' : 'text-slate-500'
-          }`}
+      {!isDeliveryPortal && (
+        <nav
+          aria-label="Mobile bottom navigation"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pb-[max(0.4rem,env(safe-area-inset-bottom))] pt-1.5 grid grid-cols-5 items-end gap-1 shadow-[0_-8px_28px_-12px_rgba(15,23,42,0.18)]"
         >
-          <Home className="w-4 h-4 mb-0.5" />
-          <span className="truncate max-w-full">{t.navHome}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setView('customer')}
+            className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold cursor-pointer ${
+              view === 'customer' ? 'text-[#2563EB]' : 'text-slate-500'
+            }`}
+          >
+            <Home className="w-4 h-4 mb-0.5" />
+            <span className="truncate max-w-full">{t.navHome}</span>
+          </button>
 
-        <a
-          href="https://play.google.com/store/apps/details?id=com.ridego.passenger"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex flex-col items-center justify-center -mt-4 text-[10px] font-extrabold text-amber-800"
-        >
-          <div className="w-11 h-11 rounded-full bg-white border-2 border-[#facc15] shadow-md overflow-hidden flex items-center justify-center mb-0.5">
-            <img
-              src={RIDEGO_LOGO_URL}
-              alt="RideGo"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          <span>RideGo</span>
-        </a>
+          <a
+            href="https://play.google.com/store/apps/details?id=com.ridego.passenger"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex flex-col items-center justify-center -mt-4 text-[10px] font-extrabold text-amber-800"
+          >
+            <div className="w-11 h-11 rounded-full bg-white border-2 border-[#facc15] shadow-md overflow-hidden flex items-center justify-center mb-0.5">
+              <img
+                src={RIDEGO_LOGO_URL}
+                alt="RideGo"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <span>RideGo</span>
+          </a>
 
-        <button
-          type="button"
-          onClick={() => setView('technicians')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold cursor-pointer ${
-            view === 'technicians' ? 'text-[#2563EB]' : 'text-slate-500'
-          }`}
-        >
-          <Wrench className="w-4 h-4 mb-0.5" />
-          <span className="truncate max-w-full">{lang === 'te' ? 'టెక్నీషియన్' : 'Tech'}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setView('technicians')}
+            className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold cursor-pointer ${
+              view === 'technicians' ? 'text-[#2563EB]' : 'text-slate-500'
+            }`}
+          >
+            <Wrench className="w-4 h-4 mb-0.5" />
+            <span className="truncate max-w-full">{lang === 'te' ? 'టెక్నీషియన్' : 'Tech'}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setView('admin')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold cursor-pointer ${
-            view === 'admin' ? 'text-[#2563EB]' : 'text-slate-500'
-          }`}
-        >
-          <Headphones className="w-4 h-4 mb-0.5" />
-          <span className="truncate max-w-full">{lang === 'te' ? 'కేర్' : 'Care'}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setView('admin')}
+            className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold cursor-pointer ${
+              view === 'admin' ? 'text-[#2563EB]' : 'text-slate-500'
+            }`}
+          >
+            <Headphones className="w-4 h-4 mb-0.5" />
+            <span className="truncate max-w-full">{lang === 'te' ? 'కేర్' : 'Care'}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setView(loggedInPhone ? 'my-bookings' : 'login')}
-          className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold cursor-pointer ${
-            view === 'login' || view === 'my-bookings' || view === 'profile'
-              ? 'text-[#2563EB]'
-              : 'text-slate-500'
-          }`}
-        >
-          {loggedInPhone ? (
-            <ClipboardList className="w-4 h-4 mb-0.5" />
-          ) : (
-            <ShieldCheck className="w-4 h-4 mb-0.5" />
-          )}
-          <span className="truncate max-w-full">
-            {loggedInPhone ? (lang === 'te' ? 'ఆర్డర్లు' : 'Orders') : t.navLogin}
-          </span>
-        </button>
-      </nav>
+          <button
+            type="button"
+            onClick={() => setView(loggedInPhone ? 'my-bookings' : 'login')}
+            className={`flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold cursor-pointer ${
+              view === 'login' || view === 'my-bookings' || view === 'profile'
+                ? 'text-[#2563EB]'
+                : 'text-slate-500'
+            }`}
+          >
+            {loggedInPhone ? (
+              <ClipboardList className="w-4 h-4 mb-0.5" />
+            ) : (
+              <ShieldCheck className="w-4 h-4 mb-0.5" />
+            )}
+            <span className="truncate max-w-full">
+              {loggedInPhone ? (lang === 'te' ? 'ఆర్డర్లు' : 'Orders') : t.navLogin}
+            </span>
+          </button>
+        </nav>
+      )}
 
-      <SpotCourierModal
-        isOpen={showSpotCourierModal}
-        lang={lang}
-        onClose={() => setShowSpotCourierModal(false)}
-        onNotify={showToast}
-        onBookCourierRoute={handleBookCourierRoute}
-      />
+      {!isDeliveryPortal && (
+        <>
+          <SpotCourierModal
+            isOpen={showSpotCourierModal}
+            lang={lang}
+            onClose={() => setShowSpotCourierModal(false)}
+            onNotify={showToast}
+            onBookCourierRoute={handleBookCourierRoute}
+          />
 
-      <MenuModal
-        isOpen={showMenuModal}
-        lang={lang}
-        onClose={() => setShowMenuModal(false)}
-        onSelectDeliveryItem={handleSelectMenuDeliveryItem}
-        onSelectTechnicianService={(svc) => handleSelectService(svc)}
-        onOpenAppInfoRates={() => {
-          setShowMenuModal(false);
-          setShowAppInfoRates(true);
-        }}
-      />
+          <MenuModal
+            isOpen={showMenuModal}
+            lang={lang}
+            onClose={() => setShowMenuModal(false)}
+            onSelectDeliveryItem={handleSelectMenuDeliveryItem}
+            onSelectTechnicianService={(svc) => handleSelectService(svc)}
+            onOpenAppInfoRates={() => {
+              setShowMenuModal(false);
+              setShowAppInfoRates(true);
+            }}
+          />
 
-      <AppInfoRatesModal
-        isOpen={showAppInfoRates}
-        lang={lang}
-        onClose={() => setShowAppInfoRates(false)}
-      />
+          <AppInfoRatesModal
+            isOpen={showAppInfoRates}
+            lang={lang}
+            onClose={() => setShowAppInfoRates(false)}
+          />
 
-      <BookingModal
-        service={bookingPrefill?.service ?? null}
-        initialDistanceKm={bookingPrefill?.distanceKm}
-        initialPickupLabel={bookingPrefill?.pickupLabel}
-        initialDropLabel={bookingPrefill?.dropLabel}
-        initialPickupCoord={bookingPrefill?.pickupCoord}
-        initialDropCoord={bookingPrefill?.dropCoord}
-        initialCourierMode={bookingPrefill?.courierMode}
-        initialNotes={bookingPrefill?.notes}
-        lang={lang}
-        userProfile={userProfile}
-        savedAddresses={savedAddresses}
-        isSubmitting={isSubmittingBooking}
-        onClose={() => setBookingPrefill(null)}
-        onConfirm={handleConfirmBooking}
-      />
+          <BookingModal
+            service={bookingPrefill?.service ?? null}
+            initialDistanceKm={bookingPrefill?.distanceKm}
+            initialPickupLabel={bookingPrefill?.pickupLabel}
+            initialDropLabel={bookingPrefill?.dropLabel}
+            initialPickupCoord={bookingPrefill?.pickupCoord}
+            initialDropCoord={bookingPrefill?.dropCoord}
+            initialCourierMode={bookingPrefill?.courierMode}
+            initialNotes={bookingPrefill?.notes}
+            lang={lang}
+            userProfile={userProfile}
+            savedAddresses={savedAddresses}
+            isSubmitting={isSubmittingBooking}
+            onClose={() => setBookingPrefill(null)}
+            onConfirm={handleConfirmBooking}
+          />
 
-      <LiveTrackingModal
-        booking={liveTrackingBooking}
-        lang={lang}
-        onClose={() => setTrackingBooking(null)}
-      />
+          <LiveTrackingModal
+            booking={liveTrackingBooking}
+            lang={lang}
+            onClose={() => setTrackingBooking(null)}
+          />
 
-      <RatingModal
-        booking={ratingBooking}
-        lang={lang}
-        isSubmitting={isSubmittingRating}
-        onClose={() => setRatingBooking(null)}
-        onSubmitRating={handleSubmitRating}
-      />
+          <RatingModal
+            booking={ratingBooking}
+            lang={lang}
+            isSubmitting={isSubmittingRating}
+            onClose={() => setRatingBooking(null)}
+            onSubmitRating={handleSubmitRating}
+          />
 
-      {showBookingSignInPrompt && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => {
-            setShowBookingSignInPrompt(false);
-            setPendingLoginBooking(null);
-          }}
-          className="fixed inset-0 z-[80] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
-            <CustomerLoginModal
-              lang={lang}
-              profile={userProfile}
-              loggedInPhone={loggedInPhone}
-              isBookingPrompt
-              onLoginSuccess={handleLoginSuccess}
-              onLogout={handleCustomerLogout}
-              onClose={() => {
+          {showBookingSignInPrompt && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              onClick={() => {
                 setShowBookingSignInPrompt(false);
                 setPendingLoginBooking(null);
               }}
-            />
-          </div>
-        </div>
+              className="fixed inset-0 z-[80] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
+            >
+              <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md">
+                <CustomerLoginModal
+                  lang={lang}
+                  profile={userProfile}
+                  loggedInPhone={loggedInPhone}
+                  isBookingPrompt
+                  onLoginSuccess={handleLoginSuccess}
+                  onLogout={handleCustomerLogout}
+                  onClose={() => {
+                    setShowBookingSignInPrompt(false);
+                    setPendingLoginBooking(null);
+                  }}
+                />
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

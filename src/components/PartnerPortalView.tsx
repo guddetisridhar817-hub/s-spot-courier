@@ -62,8 +62,9 @@ interface PartnerPortalViewProps {
   ) => Promise<{ok: boolean; partner?: PartnerProfile; error?: string}>;
   onPartnerLogout: () => void;
   onAcceptDispatch: (dispatch: CourierDispatch) => Promise<boolean>;
+  onPickupDispatch?: (dispatch: CourierDispatch) => Promise<void>;
   onCompleteDispatch: (dispatch: CourierDispatch) => Promise<void>;
-  onBackToCustomer: () => void;
+  onBackToCustomer?: () => void;
 }
 
 export function PartnerPortalView({
@@ -82,12 +83,13 @@ export function PartnerPortalView({
   onLoginPartner,
   onPartnerLogout,
   onAcceptDispatch,
+  onPickupDispatch,
   onCompleteDispatch,
   onBackToCustomer,
 }: PartnerPortalViewProps) {
   const t = translations[lang];
   const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
-  const [workTab, setWorkTab] = useState<'available' | 'mine'>('available');
+  const [workTab, setWorkTab] = useState<'mine' | 'available'>('mine');
   const [bookingFilter, setBookingFilter] = useState<'all' | 'accepted' | 'completed'>('all');
   const [showPendingInfo, setShowPendingInfo] = useState(false);
 
@@ -108,27 +110,36 @@ export function PartnerPortalView({
   const [manualArea, setManualArea] = useState('');
   const [highlightedBookingId, setHighlightedBookingId] = useState<string | null>(null);
 
+  const isAssignedActive = (status: CourierDispatch['status']) =>
+    status === 'accepted' || status === 'picked_up';
+  const isDeliveredDone = (status: CourierDispatch['status']) =>
+    status === 'delivered' || status === 'completed';
+
   const activeAcceptedDispatches = useMemo(
-    () => myDispatches.filter((d) => d.status === 'accepted'),
+    () => myDispatches.filter((d) => isAssignedActive(d.status)),
     [myDispatches]
   );
   const activeCount = activeAcceptedDispatches.length;
   const completedCount = useMemo(
-    () => myDispatches.filter((d) => d.status === 'completed').length,
+    () => myDispatches.filter((d) => isDeliveredDone(d.status)).length,
     [myDispatches]
   );
   const totalEarnings = useMemo(
     () =>
       myDispatches.reduce(
-        (sum, d) => (d.status === 'accepted' || d.status === 'completed' ? sum + (d.estimatedAmount || 0) : sum),
+        (sum, d) =>
+          isAssignedActive(d.status) || isDeliveredDone(d.status)
+            ? sum + (d.estimatedAmount || 0)
+            : sum,
         0
       ),
     [myDispatches]
   );
-  const filteredMyDispatches = useMemo(
-    () => (bookingFilter === 'all' ? myDispatches : myDispatches.filter((d) => d.status === bookingFilter)),
-    [myDispatches, bookingFilter]
-  );
+  const filteredMyDispatches = useMemo(() => {
+    if (bookingFilter === 'all') return myDispatches;
+    if (bookingFilter === 'accepted') return myDispatches.filter((d) => isAssignedActive(d.status));
+    return myDispatches.filter((d) => isDeliveredDone(d.status));
+  }, [myDispatches, bookingFilter]);
 
   const isApprovedPartner = Boolean(isPartnerLoggedIn && partnerProfile?.status === 'approved');
 
@@ -250,10 +261,14 @@ export function PartnerPortalView({
 
   const renderDispatchCard = (dispatch: CourierDispatch, prefix: string) => {
     if (!partnerProfile) return null;
-    const matchedBooking = acceptedBookings.find((b) => b.docId === dispatch.bookingId);
-    const pickupLabel = matchedBooking?.pickupLocality || dispatch.pickupLocality;
-    const dropLabel = matchedBooking?.dropLocality || dispatch.dropLocality;
+    const matchedBooking = acceptedBookings.find(
+      (b) => b.docId === dispatch.bookingId || b.orderNumber === dispatch.orderNumber
+    );
+    const pickupLabel = matchedBooking?.pickupLocality || dispatch.pickupLocality || dispatch.pickup || '';
+    const dropLabel = matchedBooking?.dropLocality || dispatch.dropLocality || dispatch.drop || '';
     const itemNotes = matchedBooking?.notes || dispatch.itemSummary || dispatch.courierMode;
+    const customerNameDisplay = matchedBooking?.customer || dispatch.customerName || 'Customer';
+    const customerPhoneDisplay = matchedBooking?.phone || dispatch.customerPhone || '';
     const isHighlighted = highlightedBookingId === dispatch.bookingId;
 
     const pickupLat =
@@ -294,7 +309,7 @@ export function PartnerPortalView({
         className={`bento-card bento-card-interactive p-5 sm:p-6 flex flex-col justify-between gap-4 ${
           isHighlighted
             ? 'border-emerald-500 ring-2 ring-emerald-200'
-            : dispatch.status === 'accepted'
+            : isAssignedActive(dispatch.status)
               ? 'border-emerald-300'
               : ''
         }`}
@@ -303,7 +318,7 @@ export function PartnerPortalView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="font-mono text-sm font-extrabold tabular-nums text-slate-900">
-                #ORD-{dispatch.orderNumber}
+                #{dispatch.trackingId || `SSP-${dispatch.orderNumber}`}
               </span>
               <span className="text-slate-300" aria-hidden="true">
                 ·
@@ -315,6 +330,12 @@ export function PartnerPortalView({
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>{lang === 'te' ? 'యాక్టివ్ డెలివరీ' : 'Active Delivery'}</span>
+                </span>
+              )}
+              {dispatch.status === 'picked_up' && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-700">
+                  <Bike className="w-3.5 h-3.5 shrink-0" />
+                  <span>{lang === 'te' ? 'పికప్ అయింది (On Way)' : 'Picked Up'}</span>
                 </span>
               )}
             </div>
@@ -329,7 +350,7 @@ export function PartnerPortalView({
               <span>{t.partnerCustomerDetailsHeading}</span>
             </div>
 
-            {matchedBooking ? (
+            {matchedBooking || dispatch.customerName || dispatch.customerPhone ? (
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-emerald-200 rounded-lg p-2.5">
                   <div className="min-w-0">
@@ -337,15 +358,17 @@ export function PartnerPortalView({
                       {lang === 'te' ? 'కస్టమర్ / పంపినవారి పేరు' : 'Sender / Receiver Name'}
                     </p>
                     <p className="text-sm font-bold text-slate-900 truncate">
-                      {matchedBooking.customer}
+                      {customerNameDisplay}
                     </p>
-                    <p className="font-mono text-xs font-semibold text-slate-700 mt-0.5">
-                      {t.partnerSenderReceiverPhoneLabel}: {matchedBooking.phone}
-                    </p>
+                    {customerPhoneDisplay && (
+                      <p className="font-mono text-xs font-semibold text-slate-700 mt-0.5">
+                        {t.partnerSenderReceiverPhoneLabel}: {customerPhoneDisplay}
+                      </p>
+                    )}
                   </div>
-                  {matchedBooking.phone && (
+                  {customerPhoneDisplay && (
                     <a
-                      href={`tel:${matchedBooking.phone}`}
+                      href={`tel:${customerPhoneDisplay}`}
                       className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Phone className="w-3.5 h-3.5" />
@@ -367,7 +390,7 @@ export function PartnerPortalView({
                       <strong>{t.partnerDropLabel}:</strong> {dropLabel}
                     </span>
                   </p>
-                  {matchedBooking.address && (
+                  {matchedBooking?.address && (
                     <p className="flex items-start gap-2 text-slate-600">
                       <Navigation className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                       <span>
@@ -385,7 +408,7 @@ export function PartnerPortalView({
                   )}
                 </div>
 
-                {dispatch.status === 'accepted' && (
+                {isAssignedActive(dispatch.status) && (
                   <p className="flex items-center gap-1.5 text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-semibold">
                     <KeyRound className="w-3.5 h-3.5 text-amber-700 shrink-0" />
                     <span>{t.partnerPickupOtpAskLabel}</span>
@@ -413,7 +436,7 @@ export function PartnerPortalView({
             )}
           </div>
 
-          {dispatch.status === 'accepted' && (
+          {isAssignedActive(dispatch.status) && (
             <PartnerRouteMap
               pickupCoord={pickupCoord}
               dropCoord={dropCoord}
@@ -428,15 +451,31 @@ export function PartnerPortalView({
 
         <div className="space-y-2.5 pt-2 border-t border-slate-100">
           <p className="text-xs font-bold text-emerald-700">
-            {dispatch.status === 'completed' ? t.partnerCompletedBadge : t.partnerAcceptedBadge}
+            {isDeliveredDone(dispatch.status)
+              ? t.partnerCompletedBadge
+              : dispatch.status === 'picked_up'
+                ? lang === 'te'
+                  ? '🛵 పార్సల్ పికప్ అయింది · డ్రాప్ లొకేషన్‌కు వెళ్తోంది'
+                  : '🛵 Parcel Picked Up · En route to drop'
+                : t.partnerAcceptedBadge}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            {dispatch.status === 'accepted' && (
+            {dispatch.status === 'accepted' && onPickupDispatch && (
+              <button
+                type="button"
+                disabled={claimingDispatchId === dispatch.bookingId}
+                onClick={() => void onPickupDispatch(dispatch)}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {lang === 'te' ? 'పికప్ అయింది (Picked Up)' : 'Mark Picked Up'}
+              </button>
+            )}
+            {isAssignedActive(dispatch.status) && (
               <button
                 type="button"
                 disabled={claimingDispatchId === dispatch.bookingId}
                 onClick={() => void onCompleteDispatch(dispatch)}
-                className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                className="flex-1 min-h-[42px] px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
               >
                 {t.partnerMarkDeliveredBtn}
               </button>
@@ -490,14 +529,16 @@ export function PartnerPortalView({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onBackToCustomer}
-          className="min-h-[42px] px-4 py-2 rounded-2xl bg-white/12 hover:bg-white/22 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-auto transition-colors whitespace-nowrap shrink-0 cursor-pointer tap-spring"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>{t.backToCustomer}</span>
-        </button>
+        {onBackToCustomer && (
+          <button
+            type="button"
+            onClick={onBackToCustomer}
+            className="min-h-[42px] px-4 py-2 rounded-2xl bg-white/12 hover:bg-white/22 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start sm:self-auto transition-colors whitespace-nowrap shrink-0 cursor-pointer tap-spring"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t.backToCustomer}</span>
+          </button>
+        )}
       </section>
 
       {hasSession && partnerProfile ? (
@@ -826,6 +867,17 @@ export function PartnerPortalView({
               <div className="inline-flex items-center gap-1 p-1.5 bg-white border border-slate-200/90 rounded-2xl shadow-xs overflow-x-auto max-w-full">
                 <button
                   type="button"
+                  onClick={() => setWorkTab('mine')}
+                  className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer tap-spring ${
+                    workTab === 'mine'
+                      ? 'bg-[#0F172A] text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+                  }`}
+                >
+                  My Bookings ({myDispatches.length})
+                </button>
+                <button
+                  type="button"
                   onClick={() => setWorkTab('available')}
                   className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer tap-spring ${
                     workTab === 'available'
@@ -834,17 +886,6 @@ export function PartnerPortalView({
                   }`}
                 >
                   {t.partnerAvailableOrdersTitle} ({nearbyAvailable.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWorkTab('mine')}
-                  className={`min-h-[40px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer tap-spring ${
-                    workTab === 'mine'
-                      ? 'bg-[#0F172A] text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                  }`}
-                >
-                  {t.partnerMyDeliveriesTitle} ({myDispatches.length})
                 </button>
               </div>
 
