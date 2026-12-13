@@ -1037,11 +1037,29 @@ export function App() {
       refsToCheck.push(doc(db, SSPART_COURIER_DISPATCH_COLLECTION, dId));
     }
 
+    const targetStatus = typeof fields.status === 'string' ? fields.status : '';
     const snaps = await Promise.all(
       refsToCheck.map(async (ref) => {
         try {
           const snap = await getDoc(ref);
-          return snap.exists() ? ref : null;
+          if (!snap.exists()) return null;
+          const curStatus = typeof snap.data()?.status === 'string' ? snap.data().status : 'pending';
+          if (curStatus === 'delivered' || curStatus === 'completed' || curStatus === 'cancelled') {
+            return null;
+          }
+          if (targetStatus === 'accepted' && curStatus !== 'pending' && curStatus !== 'searching_rider') {
+            return null;
+          }
+          if (targetStatus === 'picked_up' && curStatus !== 'accepted') {
+            return null;
+          }
+          if ((targetStatus === 'delivered' || targetStatus === 'completed') && curStatus !== 'accepted' && curStatus !== 'picked_up') {
+            return null;
+          }
+          if (targetStatus === 'cancelled' && curStatus !== 'pending' && curStatus !== 'searching_rider') {
+            return null;
+          }
+          return ref;
         } catch (err) {
           console.error('Firestore lifecycle lookup error:', ref.path, err);
           return null;
